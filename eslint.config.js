@@ -18,5 +18,12 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Existing pages intentionally start asynchronous loads from effects.
+      // Refactor those effects separately before enabling this conservative rule.
+      'react-hooks/set-state-in-effect': 'off',
+      // AuthContext exports both its provider component and the useAuth hook.
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])
