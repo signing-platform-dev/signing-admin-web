@@ -25,7 +25,7 @@ type AdminPermission =
   | "forms.view"
   | "submissions.view"
   | "signingJobs.view"
-  | "signingEndpoints.view"
+  | "signingAgents.view"
   | "users.manage"
   | "audit.view"
   | "settings.view";
