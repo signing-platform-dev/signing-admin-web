@@ -14,7 +14,6 @@ import {
   Sparkles,
   Sun,
   ServerCog,
-  Tablet,
   UsersRound,
   Workflow,
   X,
@@ -26,7 +25,6 @@ type AdminPermission =
   | "forms.view"
   | "submissions.view"
   | "signingJobs.view"
-  | "devices.view"
   | "signingEndpoints.view"
   | "users.manage"
   | "audit.view"
@@ -70,12 +68,6 @@ const navItems: NavItem[] = [
     permission: "signingJobs.view",
   },
   {
-    label: "Devices",
-    to: "/devices",
-    icon: <Tablet size={18} />,
-    permission: "devices.view",
-  },
-  {
     label: "Signing Agents",
     to: "/signing-agents",
     icon: <ServerCog size={18} />,
@@ -106,7 +98,6 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith("/forms")) return "Forms";
   if (pathname.startsWith("/submissions")) return "Submissions";
   if (pathname.startsWith("/signing-jobs")) return "Signing Jobs";
-  if (pathname.startsWith("/devices")) return "Devices";
   if (pathname.startsWith("/signing-agents")) return "Signing Agents";
   if (pathname.startsWith("/users")) return "User Management";
   if (pathname.startsWith("/audit-trail")) return "Audit Trail";
@@ -247,8 +238,8 @@ export default function AdminLayout() {
           </div>
 
           <p className="text-sm leading-6 text-slate-400">
-            Forms, signatures, jobs, devices, users, and audit activity in one
-            secure dashboard.
+            Forms, signatures, jobs, users, and audit activity in one secure
+            dashboard.
           </p>
         </div>
 
