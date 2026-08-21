@@ -7,8 +7,6 @@ export const rolePermissions: Record<UserRole, Permission[]> = {
   "forms.manage",
   "submissions.view",
   "signingJobs.view",
-  "devices.view",
-  "devices.manage",
   "signingAgents.view",
   "signingAgents.manage",
   "users.manage",
@@ -22,7 +20,6 @@ export const rolePermissions: Record<UserRole, Permission[]> = {
     "forms.view",
     "submissions.view",
     "signingJobs.view",
-    "devices.view",
     "signingAgents.view",
   ],
 
