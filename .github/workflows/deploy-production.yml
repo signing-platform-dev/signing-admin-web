@@ -1,0 +1,124 @@
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full 40-character SHA already proven in admin-web staging
+        required: true
+        type: string
+      confirm_production:
+        description: Type DEPLOY to confirm production promotion
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: admin-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STAGING_DEPLOY_DIR: ${{ vars.ADMIN_STAGING_DEPLOY_DIR }}
+      PRODUCTION_DEPLOY_DIR: ${{ vars.ADMIN_PRODUCTION_DEPLOY_DIR }}
+      SECURITY_GROUP_ID: ${{ vars.PRODUCTION_SECURITY_GROUP_ID }}
+      PRODUCTION_SITE_HOST: ${{ vars.ADMIN_PRODUCTION_SITE_HOST }}
+      BACKEND_HEALTH_URL: http://localhost:5054/health
+      RELEASE_SHA: ${{ inputs.release_sha }}
+
+    steps:
+      - name: Require main workflow and explicit production confirmation
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Production workflow must be run from main."
+            exit 1
+          fi
+          if [[ "${{ inputs.confirm_production }}" != "DEPLOY" ]]; then
+            echo "Production deployment cancelled: confirmation must be exactly DEPLOY"
+            exit 1
+          fi
+
+      - name: Validate release SHA
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "release_sha must be a full 40-character Git commit SHA"
+            exit 1
+          fi
+
+      - name: Checkout the tested release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Allow this runner to SSH
+        id: runner-ssh
+        shell: bash
+        run: |
+          RUNNER_IP="$(curl --fail --silent --show-error https://checkip.amazonaws.com | tr -d '\n')"
+          test -n "$RUNNER_IP"
+          RUNNER_CIDR="${RUNNER_IP}/32"
+          echo "cidr=$RUNNER_CIDR" >> "$GITHUB_OUTPUT"
+          aws ec2 authorize-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --protocol tcp \
+            --port 22 \
+            --cidr "$RUNNER_CIDR"
+
+      - name: Upload promotion script
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.PRODUCTION_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.PRODUCTION_EC2_SSH_KEY }}
+          source: scripts/promote-admin-production.sh
+          target: ${{ env.PRODUCTION_DEPLOY_DIR }}/incoming/${{ env.RELEASE_SHA }}
+          overwrite: true
+
+      - name: Promote exact staged release and smoke test
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          STAGING_DEPLOY_DIR: ${{ env.STAGING_DEPLOY_DIR }}
+          PRODUCTION_DEPLOY_DIR: ${{ env.PRODUCTION_DEPLOY_DIR }}
+          RELEASE_SHA: ${{ env.RELEASE_SHA }}
+          PRODUCTION_SITE_HOST: ${{ env.PRODUCTION_SITE_HOST }}
+          BACKEND_HEALTH_URL: ${{ env.BACKEND_HEALTH_URL }}
+        with:
+          host: ${{ secrets.PRODUCTION_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.PRODUCTION_EC2_SSH_KEY }}
+          envs: STAGING_DEPLOY_DIR,PRODUCTION_DEPLOY_DIR,RELEASE_SHA,PRODUCTION_SITE_HOST,BACKEND_HEALTH_URL
+          script: |
+            INCOMING="$PRODUCTION_DEPLOY_DIR/incoming/$RELEASE_SHA"
+            chmod +x "$INCOMING/scripts/promote-admin-production.sh"
+            "$INCOMING/scripts/promote-admin-production.sh" \
+              "$STAGING_DEPLOY_DIR" \
+              "$PRODUCTION_DEPLOY_DIR" \
+              "$RELEASE_SHA" \
+              "$PRODUCTION_SITE_HOST" \
+              "$BACKEND_HEALTH_URL"
+            rm -rf "$INCOMING"
+
+      - name: Remove temporary SSH rule
+        if: always() && steps.runner-ssh.outputs.cidr != ''
+        shell: bash
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --protocol tcp \
+            --port 22 \
+            --cidr "${{ steps.runner-ssh.outputs.cidr }}"

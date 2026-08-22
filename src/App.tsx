@@ -20,7 +20,6 @@ import SigningJobsPage from "./pages/SigningJobsPage";
 import SigningJobDetailsPage from "./pages/SigningJobDetailsPage";
 import CreateSigningJobPage from "./pages/CreateSigningJobPage";
 
-import DevicesPage from "./pages/DevicesPage";
 import SigningAgentsPage from "./pages/SigningAgentsPage";
 import UsersPage from "./pages/UsersPage";
 import AuditTrailPage from "./pages/AuditTrailPage";
@@ -71,14 +70,6 @@ export default function App() {
         <Route path="signing-jobs/create" element={<CreateSigningJobPage />} />
         <Route path="signing-jobs/:jobId" element={<SigningJobDetailsPage />} />
 
-        <Route
-          path="devices"
-          element={
-            <RequirePermission permission="devices.view">
-              <DevicesPage />
-            </RequirePermission>
-          }
-        />
         <Route
           path="signing-agents"
           element={

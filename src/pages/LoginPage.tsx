@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   Building2,
-  CheckCircle2,
   ClipboardList,
   Eye,
   EyeOff,
@@ -10,7 +9,6 @@ import {
   Loader2,
   LockKeyhole,
   ShieldCheck,
-  Tablet,
   User,
   Workflow,
 } from "lucide-react";
@@ -44,9 +42,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [tenantSlug, setTenantSlug] = useState("platform-default");
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [tenantSlug, setTenantSlug] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -97,7 +95,7 @@ export default function LoginPage() {
                 <span className="block text-blue-200">Simplified.</span>
               </h2>
               <p className="mt-6 max-w-lg text-base leading-8 text-slate-400">
-                Manage forms, signing jobs, submissions, devices, users, and
+                Manage forms, signing jobs, submissions, signing agents, users, and
                 audit records from one clean enterprise console.
               </p>
             </div>
@@ -119,9 +117,9 @@ export default function LoginPage() {
               text="Review captured answers, signatures, and generated PDFs."
             />
             <FeatureItem
-              icon={<Tablet size={20} />}
-              title="Device Fleet"
-              text="Manage Wacom tablets and signing stations from the portal."
+              icon={<ShieldCheck size={20} />}
+              title="Access Control"
+              text="Manage users and trace administrative activity securely."
             />
           </div>
         </div>
@@ -136,8 +134,8 @@ export default function LoginPage() {
                 Welcome back
               </h1>
               <p className="mt-2 text-sm leading-6 text-slate-500">
-                Sign in to manage forms, submissions, jobs, users, devices, and
-                audit records.
+                Sign in to manage forms, submissions, jobs, users, signing agents,
+                and audit records.
               </p>
             </div>
 
@@ -225,19 +223,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-7 rounded-3xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
-              <p className="mb-3 flex items-center gap-2 font-black text-slate-900">
-                <CheckCircle2 size={17} className="text-emerald-600" />{" "}
-                Development users
-              </p>
-              <div className="space-y-1.5">
-                <p>Organisation: platform-default</p>
-                <p>Admin: admin / admin123</p>
-              </div>
-              <p className="mt-3 text-xs leading-5 text-slate-500">
-                Field Officer users are for the Android app only.
-              </p>
-            </div>
           </div>
         </div>
       </div>
