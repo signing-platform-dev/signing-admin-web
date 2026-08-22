@@ -36,3 +36,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Assert same-origin API build
+        run: |
+          if grep -RaoE 'http://localhost:5054|https://signplatform\.duckdns\.org' dist; then
+            echo "Build contains an absolute backend URL; admin web must use same-origin /api routing."
+            exit 1
+          fi

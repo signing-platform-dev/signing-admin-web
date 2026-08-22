@@ -1,0 +1,118 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: admin-web-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      DEPLOY_DIR: ${{ vars.ADMIN_STAGING_DEPLOY_DIR }}
+      SECURITY_GROUP_ID: ${{ vars.STAGING_SECURITY_GROUP_ID }}
+      SITE_HEALTH_URL: ${{ vars.ADMIN_STAGING_HEALTH_URL }}
+      BACKEND_HEALTH_URL: http://localhost:5055/health
+      RELEASE_SHA: ${{ github.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build immutable release
+        run: npm run build
+
+      - name: Assert same-origin API build
+        run: |
+          if grep -RaoE 'http://localhost:5054|https://signplatform\.duckdns\.org' dist; then
+            echo "Build contains an absolute backend URL; refusing deployment."
+            exit 1
+          fi
+
+      - name: Package release
+        run: tar -C dist -czf admin-web-release.tgz .
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Allow this runner to SSH
+        id: runner-ssh
+        shell: bash
+        run: |
+          RUNNER_IP="$(curl --fail --silent --show-error https://checkip.amazonaws.com | tr -d '\n')"
+          test -n "$RUNNER_IP"
+          RUNNER_CIDR="${RUNNER_IP}/32"
+          echo "cidr=$RUNNER_CIDR" >> "$GITHUB_OUTPUT"
+          aws ec2 authorize-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --protocol tcp \
+            --port 22 \
+            --cidr "$RUNNER_CIDR"
+
+      - name: Upload immutable release
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.STAGING_EC2_SSH_KEY }}
+          source: admin-web-release.tgz,scripts/deploy-admin-staging.sh
+          target: ${{ env.DEPLOY_DIR }}/incoming/${{ env.RELEASE_SHA }}
+          overwrite: true
+
+      - name: Activate staging release and smoke test
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+          RELEASE_SHA: ${{ env.RELEASE_SHA }}
+          SITE_HEALTH_URL: ${{ env.SITE_HEALTH_URL }}
+          BACKEND_HEALTH_URL: ${{ env.BACKEND_HEALTH_URL }}
+        with:
+          host: ${{ secrets.STAGING_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.STAGING_EC2_SSH_KEY }}
+          envs: DEPLOY_DIR,RELEASE_SHA,SITE_HEALTH_URL,BACKEND_HEALTH_URL
+          script: |
+            INCOMING="$DEPLOY_DIR/incoming/$RELEASE_SHA"
+            chmod +x "$INCOMING/scripts/deploy-admin-staging.sh"
+            "$INCOMING/scripts/deploy-admin-staging.sh" \
+              "$DEPLOY_DIR" \
+              "$RELEASE_SHA" \
+              "$INCOMING/admin-web-release.tgz" \
+              "$SITE_HEALTH_URL" \
+              "$BACKEND_HEALTH_URL"
+            rm -rf "$INCOMING"
+
+      - name: Remove temporary SSH rule
+        if: always() && steps.runner-ssh.outputs.cidr != ''
+        shell: bash
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --protocol tcp \
+            --port 22 \
+            --cidr "${{ steps.runner-ssh.outputs.cidr }}"
