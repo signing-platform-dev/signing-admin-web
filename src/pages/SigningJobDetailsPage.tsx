@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import {
   getSigningJobById,
-  getSubmissionPdfUrl,
+  getSubmissionPdfBlob,
   updateSigningJobStatus,
 } from "../api/apiClient";
 import type { SigningJobDetails } from "../types/adminTypes";
@@ -78,18 +78,9 @@ function TimelineItem({
 function extractSubmissionIdFromSignedFileName(
   signedFileName: string | null | undefined
 ): string | null {
-  if (!signedFileName) {
-    return null;
-  }
-
-  if (!signedFileName.startsWith("submission-")) {
-    return null;
-  }
-
-  if (!signedFileName.endsWith(".pdf")) {
-    return null;
-  }
-
+  if (!signedFileName) return null;
+  if (!signedFileName.startsWith("submission-")) return null;
+  if (!signedFileName.endsWith(".pdf")) return null;
   return signedFileName.replace("submission-", "").replace(".pdf", "");
 }
 
@@ -99,6 +90,7 @@ export default function SigningJobDetailsPage() {
   const [job, setJob] = useState<SigningJobDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function loadJob() {
@@ -111,15 +103,10 @@ export default function SigningJobDetailsPage() {
     try {
       setLoading(true);
       setError("");
-
       const data = (await getSigningJobById(jobId)) as SigningJobDetails;
       setJob(data);
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Could not load signing job.");
-      }
+      setError(err instanceof Error ? err.message : "Could not load signing job.");
     } finally {
       setLoading(false);
     }
@@ -133,52 +120,66 @@ export default function SigningJobDetailsPage() {
   async function changeStatus(
     status: "Pending" | "InProgress" | "Completed" | "Failed"
   ) {
-    if (!jobId) {
-      return;
-    }
+    if (!jobId) return;
 
     let failureReason: string | null = null;
-
     if (status === "Failed") {
       failureReason = window.prompt("Enter failure reason:") ?? "";
-
-      if (!failureReason.trim()) {
-        return;
-      }
+      if (!failureReason.trim()) return;
     }
 
     try {
       setUpdating(true);
       setError("");
-
-      await updateSigningJobStatus(jobId, {
-        status,
-        failureReason,
-      });
-
+      await updateSigningJobStatus(jobId, { status, failureReason });
       await loadJob();
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Could not update signing job status.");
-      }
+      setError(err instanceof Error ? err.message : "Could not update signing job status.");
     } finally {
       setUpdating(false);
     }
   }
 
-  function openSignedPdf() {
-    const submissionId = extractSubmissionIdFromSignedFileName(
-      job?.signedFileName
-    );
-
+  async function loadSignedPdfBlob() {
+    const submissionId = extractSubmissionIdFromSignedFileName(job?.signedFileName);
     if (!submissionId) {
       setError("Could not find the submission ID from the signed file name.");
-      return;
+      return null;
     }
 
-    window.open(getSubmissionPdfUrl(submissionId), "_blank", "noreferrer");
+    try {
+      setPdfBusy(true);
+      setError("");
+      return await getSubmissionPdfBlob(submissionId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the signed PDF.");
+      return null;
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  async function openSignedPdf() {
+    const blob = await loadSignedPdfBlob();
+    if (!blob) return;
+
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  async function downloadSignedPdf() {
+    const blob = await loadSignedPdfBlob();
+    if (!blob || !job) return;
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = job.signedFileName || `signed-${job.jobId}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
   }
 
   if (loading) {
@@ -200,18 +201,13 @@ export default function SigningJobDetailsPage() {
     );
   }
 
-  if (!job) {
-    return <p>Signing job not found.</p>;
-  }
+  if (!job) return <p>Signing job not found.</p>;
 
   const submissionId = extractSubmissionIdFromSignedFileName(job.signedFileName);
-
   const canViewPdf =
     job.status === "Completed" &&
     Boolean(job.signedFileName) &&
     Boolean(submissionId);
-
-  const pdfUrl = submissionId ? getSubmissionPdfUrl(submissionId) : null;
 
   return (
     <div>
@@ -237,20 +233,16 @@ export default function SigningJobDetailsPage() {
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-blue-600">
               Workflow record
             </p>
-
             <h1 className="text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
               {job.title}
             </h1>
-
             <p className="mt-3 max-w-3xl break-words text-sm leading-6 text-slate-500">
               {job.jobId}
             </p>
           </div>
 
           <span
-            className={`w-fit rounded-full px-4 py-2 text-sm font-black ${getStatusBadgeClass(
-              job.status
-            )}`}
+            className={`w-fit rounded-full px-4 py-2 text-sm font-black ${getStatusBadgeClass(job.status)}`}
           >
             {formatStatusText(job.status)}
           </span>
@@ -293,76 +285,44 @@ export default function SigningJobDetailsPage() {
             Mark Failed
           </button>
 
-          {canViewPdf && pdfUrl && (
+          {canViewPdf && (
             <>
               <button
                 onClick={openSignedPdf}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
+                disabled={pdfBusy}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"
               >
                 <Eye size={16} />
                 View Signed PDF
               </button>
 
-              <a
-                href={pdfUrl}
-                download
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              <button
+                onClick={downloadSignedPdf}
+                disabled={pdfBusy}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <Download size={16} />
                 Download PDF
-              </a>
+              </button>
             </>
           )}
         </div>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <DetailCard
-          label="External Reference"
-          value={job.externalReference}
-          icon={<Hash size={20} />}
-        />
-
-        <DetailCard
-          label="Customer Name"
-          value={job.customerName}
-          icon={<UserRound size={20} />}
-        />
-
-        <DetailCard
-          label="Form ID"
-          value={job.formId}
-          icon={<FileText size={20} />}
-        />
-
-        <DetailCard
-          label="Original File"
-          value={job.originalFileName}
-          icon={<Workflow size={20} />}
-        />
-
-        <DetailCard
-          label="Signed File"
-          value={job.signedFileName}
-          icon={<CheckCircle2 size={20} />}
-        />
-
-        <DetailCard
-          label="Submission ID"
-          value={submissionId}
-          icon={<Hash size={20} />}
-        />
+        <DetailCard label="External Reference" value={job.externalReference} icon={<Hash size={20} />} />
+        <DetailCard label="Customer Name" value={job.customerName} icon={<UserRound size={20} />} />
+        <DetailCard label="Form ID" value={job.formId} icon={<FileText size={20} />} />
+        <DetailCard label="Original File" value={job.originalFileName} icon={<Workflow size={20} />} />
+        <DetailCard label="Signed File" value={job.signedFileName} icon={<CheckCircle2 size={20} />} />
+        <DetailCard label="Submission ID" value={submissionId} icon={<Hash size={20} />} />
       </div>
 
       {job.failureReason && (
         <div className="mb-6 flex items-start gap-3 rounded-[1.75rem] border border-red-200 bg-red-50 p-6 text-red-800">
           <AlertTriangle size={22} />
-
           <div>
-            <h3 className="text-lg font-black text-red-900">
-              Failure Reason
-            </h3>
-
+            <h3 className="text-lg font-black text-red-900">Failure Reason</h3>
             <p className="mt-2 leading-6">{job.failureReason}</p>
           </div>
         </div>
@@ -370,33 +330,11 @@ export default function SigningJobDetailsPage() {
 
       <div className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         <h3 className="mb-5 text-lg font-black text-slate-950">Timeline</h3>
-
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <TimelineItem
-            label="Created"
-            value={formatDateTime(job.createdAtUtc)}
-            icon={<CalendarDays size={20} />}
-          />
-
-          <TimelineItem
-            label="Updated"
-            value={formatDateTime(job.updatedAtUtc)}
-            icon={<RefreshCw size={20} />}
-          />
-
-          <TimelineItem
-            label="Picked Up"
-            value={job.pickedUpAtUtc ? formatDateTime(job.pickedUpAtUtc) : null}
-            icon={<Clock3 size={20} />}
-          />
-
-          <TimelineItem
-            label="Completed"
-            value={
-              job.completedAtUtc ? formatDateTime(job.completedAtUtc) : null
-            }
-            icon={<CheckCircle2 size={20} />}
-          />
+          <TimelineItem label="Created" value={formatDateTime(job.createdAtUtc)} icon={<CalendarDays size={20} />} />
+          <TimelineItem label="Updated" value={formatDateTime(job.updatedAtUtc)} icon={<RefreshCw size={20} />} />
+          <TimelineItem label="Picked Up" value={job.pickedUpAtUtc ? formatDateTime(job.pickedUpAtUtc) : null} icon={<Clock3 size={20} />} />
+          <TimelineItem label="Completed" value={job.completedAtUtc ? formatDateTime(job.completedAtUtc) : null} icon={<CheckCircle2 size={20} />} />
         </div>
       </div>
     </div>

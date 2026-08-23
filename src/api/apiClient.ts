@@ -161,8 +161,18 @@ export async function getSubmissionById(submissionId: string) {
   return apiRequest(`/api/form-submissions/${submissionId}`);
 }
 
-export function getSubmissionPdfUrl(submissionId: string) {
-  return `${API_BASE_URL}/api/form-submissions/${submissionId}/pdf`;
+export async function getSubmissionPdfBlob(submissionId: string) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/form-submissions/${submissionId}/pdf`,
+    { headers: getAuthHeaders() }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText || `PDF request failed: ${response.status}`);
+  }
+
+  return response.blob();
 }
 
 // --------------------
