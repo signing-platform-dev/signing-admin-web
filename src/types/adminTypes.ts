@@ -81,6 +81,7 @@ export type SigningJobListItem = {
 export type SigningJobDetails = SigningJobListItem & {
   originalFileName?: string | null;
   signedFileName?: string | null;
+  submissionId?: string | null;
   failureReason?: string | null;
   pickedUpAtUtc?: string | null;
   completedAtUtc?: string | null;
@@ -123,7 +124,6 @@ export type FormVersionListItem = {
   createdAtUtc: string;
   updatedAtUtc: string;
 };
-
 
 export type AdminPortalUser = {
   userId: string;
@@ -200,6 +200,7 @@ export type UpdateSystemSettingsRequest = {
   allowDeviceHeartbeat: boolean;
   notes?: string | null;
 };
+
 export type SigningAgentListItem = {
   agentId: string;
   agentName: string;
