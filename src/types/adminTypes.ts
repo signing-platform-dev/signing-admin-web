@@ -71,6 +71,7 @@ export type SigningJobListItem = {
   jobId: string;
   externalReference?: string | null;
   formId: string;
+  formVersion?: number | null;
   title: string;
   customerName?: string | null;
   status: SigningJobStatus | string;
