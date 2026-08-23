@@ -238,6 +238,7 @@ export default function SigningJobDetailsPage() {
         <DetailCard label="External Reference" value={job.externalReference} icon={<Hash size={20} />} />
         <DetailCard label="Customer Name" value={job.customerName} icon={<UserRound size={20} />} />
         <DetailCard label="Form ID" value={job.formId} icon={<FileText size={20} />} />
+        <DetailCard label="Form Version" value={job.formVersion ? `Version ${job.formVersion}` : null} icon={<Hash size={20} />} />
         <DetailCard label="Original File" value={job.originalFileName} icon={<Workflow size={20} />} />
         <DetailCard label="Signed File" value={job.signedFileName} icon={<CheckCircle2 size={20} />} />
         <DetailCard label="Submission ID" value={submissionId} icon={<Hash size={20} />} />
