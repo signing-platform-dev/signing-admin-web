@@ -40,6 +40,8 @@ type AuthUserView = {
   username?: string;
   displayName?: string;
   role?: string;
+  tenantName?: string;
+  tenantSlug?: string;
 };
 
 const navItems: NavItem[] = [
@@ -137,6 +139,8 @@ export default function AdminLayout() {
 
   const username = authUser?.username || "admin";
   const role = authUser?.role || "Admin";
+  const tenantName = authUser?.tenantName?.trim() || "Signing Platform";
+  const tenantSlug = authUser?.tenantSlug?.trim();
 
   const visibleNavItems = useMemo(() => {
     return navItems.filter((item) => {
@@ -163,6 +167,10 @@ export default function AdminLayout() {
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    document.title = `${getPageTitle(location.pathname)} · ${tenantName}`;
+  }, [location.pathname, tenantName]);
 
   function renderNav() {
     return (
@@ -207,15 +215,15 @@ export default function AdminLayout() {
         ].join(" ")}
       >
         <div className="flex h-20 items-center justify-between px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-3xl bg-white text-xl font-black text-slate-950 shadow-xl">
-              S
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-3xl bg-white text-xl font-black text-slate-950 shadow-xl">
+              {tenantName.slice(0, 1).toUpperCase()}
             </div>
 
-            <div>
-              <p className="text-lg font-black tracking-tight">Signing Admin</p>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-300">
-                Enterprise
+            <div className="min-w-0">
+              <p className="truncate text-lg font-black tracking-tight">{tenantName}</p>
+              <p className="truncate text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">
+                {tenantSlug || "Admin workspace"}
               </p>
             </div>
           </div>
@@ -238,8 +246,7 @@ export default function AdminLayout() {
           </div>
 
           <p className="text-sm leading-6 text-slate-400">
-            Forms, signatures, jobs, users, and audit activity in one secure
-            dashboard.
+            Forms, signatures, jobs, users, and audit activity for {tenantName}.
           </p>
         </div>
 
@@ -290,7 +297,7 @@ export default function AdminLayout() {
 
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-600">
-                  Admin Console
+                  {tenantName}
                 </p>
                 <h1 className="text-xl font-black tracking-tight text-slate-950 md:text-2xl">
                   {getPageTitle(location.pathname)}
