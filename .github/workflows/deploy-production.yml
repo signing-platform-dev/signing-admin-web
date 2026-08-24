@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   id-token: write
 
 concurrency:
@@ -23,6 +24,7 @@ concurrency:
 jobs:
   deploy-production:
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 15
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
@@ -51,6 +53,26 @@ jobs:
         run: |
           if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "release_sha must be a full 40-character Git commit SHA"
+            exit 1
+          fi
+
+      - name: Require successful staging deployment for this SHA
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          successful_runs="$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow deploy-staging.yml \
+            --commit "$RELEASE_SHA" \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq 'length')"
+
+          if [[ "$successful_runs" != "1" ]]; then
+            echo "No successful Deploy Staging workflow exists for $RELEASE_SHA."
+            echo "Production promotion requires the exact SHA to have completed staging successfully."
             exit 1
           fi
 
