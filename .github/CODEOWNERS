@@ -1,0 +1,10 @@
+# Stage 0 temporary ownership
+# Add an independent organization team before enforcing required CODEOWNERS review.
+* @matetcho-steven
+/src/ @matetcho-steven
+/public/ @matetcho-steven
+/.github/ @matetcho-steven
+/nginx/ @matetcho-steven
+/scripts/ @matetcho-steven
+/package.json @matetcho-steven
+/package-lock.json @matetcho-steven
