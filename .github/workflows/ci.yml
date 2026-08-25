@@ -40,6 +40,9 @@ jobs:
             exit 1
           fi
 
+      - name: Enforce immutable signing-job transition contract
+        run: npm test
+
       - name: Lint
         run: npm run lint
 

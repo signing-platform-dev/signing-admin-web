@@ -65,7 +65,8 @@ export type SigningJobStatus =
   | "Pending"
   | "InProgress"
   | "Completed"
-  | "Failed";
+  | "Failed"
+  | "Cancelled";
 
 export type SigningJobListItem = {
   jobId: string;
