@@ -114,16 +114,6 @@ export async function createForm(formDefinition: unknown) {
   });
 }
 
-export async function updateForm(formId: string, formDefinition: unknown) {
-  return apiRequest<void>(`/api/forms/${formId}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(formDefinition),
-  });
-}
-
 export async function createFormVersion(
   formId: string,
   formDefinition: unknown

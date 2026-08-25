@@ -9,7 +9,6 @@ import DashboardPage from "./pages/DashboardPage";
 import FormsPage from "./pages/FormsPage";
 import CreateFormPage from "./pages/CreateFormPage";
 import FormDetailsPage from "./pages/FormDetailsPage";
-import EditFormPage from "./pages/EditFormPage";
 import CreateFormVersionPage from "./pages/CreateFormVersionPage";
 import FormVersionDetailsPage from "./pages/FormVersionDetailsPage";
 
@@ -50,7 +49,6 @@ export default function App() {
         <Route path="forms" element={<FormsPage />} />
         <Route path="forms/create" element={<CreateFormPage />} />
         <Route path="forms/:formId" element={<FormDetailsPage />} />
-        <Route path="forms/:formId/edit" element={<EditFormPage />} />
         <Route
           path="forms/:formId/new-version"
           element={<CreateFormVersionPage />}
