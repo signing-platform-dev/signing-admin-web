@@ -2,7 +2,7 @@
 
 This admin change reconciles the generic signing-job status UI with Cloud
 Server PR #28 at exact head
-`e679705d09f03940bb4bf116c1d3a607f88b32e9`.
+`6bb633dd40c77894fcc56a7ca8c49e7fc5d7ff09`.
 
 ## Contract
 
@@ -34,7 +34,7 @@ npm run build
 ```
 
 Before promotion, test this admin head with Cloud Server exact head
-`e679705d09f03940bb4bf116c1d3a607f88b32e9` and confirm 409 refresh behavior,
+`6bb633dd40c77894fcc56a7ca8c49e7fc5d7ff09` and confirm 409 refresh behavior,
 tenant identity, role enforcement, terminal immutability, and the appropriate
 new-attempt workflow for both Dynamic Form and ERP/PDF jobs.
 
