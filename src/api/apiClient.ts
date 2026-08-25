@@ -1,4 +1,22 @@
+import type { AdminSigningJobStatusRequest } from "../utils/signingJobTransitions";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly responseBody: string;
+
+  constructor(status: number, responseBody: string) {
+    super(responseBody || `Request failed: ${status}`);
+    this.name = "ApiRequestError";
+    this.status = status;
+    this.responseBody = responseBody;
+  }
+}
+
+export function isApiRequestError(error: unknown): error is ApiRequestError {
+  return error instanceof ApiRequestError;
+}
 
 function getAuthHeaders(extraHeaders: Record<string, string> = {}) {
   const headers: Record<string, string> = {
@@ -45,7 +63,7 @@ async function apiRequest<T = unknown>(
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(errorText || `Request failed: ${response.status}`);
+    throw new ApiRequestError(response.status, errorText);
   }
 
   if (response.status === 204) {
@@ -195,7 +213,10 @@ export async function createSigningJob(job: unknown) {
   });
 }
 
-export async function updateSigningJobStatus(jobId: string, request: unknown) {
+export async function updateSigningJobStatus(
+  jobId: string,
+  request: AdminSigningJobStatusRequest
+) {
   return apiRequest<void>(`/api/signing-jobs/${jobId}/status`, {
     method: "PATCH",
     headers: {
