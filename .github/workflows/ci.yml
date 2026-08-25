@@ -31,6 +31,15 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Enforce append-only form versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE 'updateForm|Edit Current Form Version|Edit Current Version' src; then
+            echo "Admin source exposes an in-place form-version mutation path."
+            exit 1
+          fi
+
       - name: Lint
         run: npm run lint
 

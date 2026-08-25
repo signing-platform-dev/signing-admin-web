@@ -175,13 +175,6 @@ export default function FormDetailsPage() {
                 Create New Version
               </Link>
 
-              <Link
-                to={`/forms/${form.formId}/edit`}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-              >
-                Edit Current Version
-              </Link>
-
               {form.isArchived ? (
                 <button
                   onClick={handleRestoreForm}
