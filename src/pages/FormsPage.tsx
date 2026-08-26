@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Eye,
   FileText,
-  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -562,19 +561,11 @@ export default function FormsPage() {
                           {canManageForms && (
                             <>
                               <Link
-                                to={`/forms/${form.formId}/edit`}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
-                              >
-                                <Pencil size={16} aria-hidden="true" />
-                                Edit
-                              </Link>
-
-                              <Link
                                 to={`/forms/${form.formId}/new-version`}
                                 className="inline-flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-100"
                               >
                                 <Plus size={16} aria-hidden="true" />
-                                Version
+                                New Version
                               </Link>
 
                               {form.isArchived ? (
