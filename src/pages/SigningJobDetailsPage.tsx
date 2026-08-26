@@ -12,7 +12,6 @@ import {
   Hash,
   Loader2,
   RefreshCw,
-  TimerReset,
   UserRound,
   Workflow,
   XCircle,
@@ -20,51 +19,39 @@ import {
 import {
   getSigningJobById,
   getSubmissionPdfBlob,
+  isApiRequestError,
   updateSigningJobStatus,
 } from "../api/apiClient";
+import { useAuth } from "../auth/AuthContext";
 import type { SigningJobDetails } from "../types/adminTypes";
 import {
   formatDateTime,
   formatStatusText,
   getStatusBadgeClass,
 } from "../utils/formDisplay";
+import {
+  createAdminStatusRequest,
+  getLegalAdminTransitions,
+  isKnownSigningJobStatus,
+  isTerminalSigningJobStatus,
+  type AdminSigningJobTransition,
+  type AdminSigningJobStatusRequest,
+} from "../utils/signingJobTransitions";
 
-function DetailCard({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string | null | undefined;
-  icon: React.ReactNode;
-}) {
+function DetailCard({ label, value, icon }: { label: string; value: string | null | undefined; icon: React.ReactNode }) {
   return (
     <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm">
-        {icon}
-      </div>
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm">{icon}</div>
       <p className="text-sm font-bold text-slate-500">{label}</p>
-      <p className="mt-1 break-words font-black text-slate-950">
-        {value || "—"}
-      </p>
+      <p className="mt-1 break-words font-black text-slate-950">{value || "—"}</p>
     </div>
   );
 }
 
-function TimelineItem({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string | null | undefined;
-  icon: React.ReactNode;
-}) {
+function TimelineItem({ label, value, icon }: { label: string; value: string | null | undefined; icon: React.ReactNode }) {
   return (
     <div className="flex gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-5">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm">
-        {icon}
-      </div>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm">{icon}</div>
       <div>
         <p className="text-sm font-bold text-slate-500">{label}</p>
         <p className="mt-1 font-black text-slate-950">{value || "—"}</p>
@@ -73,12 +60,8 @@ function TimelineItem({
   );
 }
 
-function extractSubmissionIdFromSignedFileName(
-  signedFileName: string | null | undefined
-): string | null {
-  if (!signedFileName) return null;
-  if (!signedFileName.startsWith("submission-")) return null;
-  if (!signedFileName.endsWith(".pdf")) return null;
+function extractSubmissionIdFromSignedFileName(signedFileName: string | null | undefined): string | null {
+  if (!signedFileName?.startsWith("submission-") || !signedFileName.endsWith(".pdf")) return null;
   return signedFileName.replace("submission-", "").replace(".pdf", "");
 }
 
@@ -89,11 +72,21 @@ function getSubmissionId(job: SigningJobDetails | null): string | null {
 
 export default function SigningJobDetailsPage() {
   const { jobId } = useParams();
+  const { hasPermission } = useAuth();
   const [job, setJob] = useState<SigningJobDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState("");
+  const [conflictNotice, setConflictNotice] = useState("");
+  const [failureReason, setFailureReason] = useState("");
+
+  const canManageSigningJobs = hasPermission("signingJobs.manage");
+
+  async function fetchJobDetails() {
+    if (!jobId) throw new Error("Job ID was not found in the URL.");
+    return (await getSigningJobById(jobId)) as SigningJobDetails;
+  }
 
   async function loadJob() {
     if (!jobId) {
@@ -101,12 +94,12 @@ export default function SigningJobDetailsPage() {
       setLoading(false);
       return;
     }
-
     try {
       setLoading(true);
       setError("");
-      const data = (await getSigningJobById(jobId)) as SigningJobDetails;
-      setJob(data);
+      setConflictNotice("");
+      setJob(await fetchJobDetails());
+      setFailureReason("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load signing job.");
     } finally {
@@ -119,23 +112,45 @@ export default function SigningJobDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
 
-  async function changeStatus(
-    status: "Pending" | "InProgress" | "Completed" | "Failed"
-  ) {
-    if (!jobId) return;
+  async function refreshAfterConflict(message: string) {
+    try {
+      const authoritativeJob = await fetchJobDetails();
+      setJob(authoritativeJob);
+      setFailureReason("");
+      setConflictNotice(`The server rejected this update because the job changed or is immutable. The authoritative record has been refreshed. ${message}`);
+    } catch (refreshError) {
+      setError(refreshError instanceof Error
+        ? `The update conflicted and the authoritative record could not be refreshed: ${refreshError.message}`
+        : "The update conflicted and the authoritative record could not be refreshed.");
+    }
+  }
 
-    let failureReason: string | null = null;
-    if (status === "Failed") {
-      failureReason = window.prompt("Enter failure reason:") ?? "";
-      if (!failureReason.trim()) return;
+  async function changeStatus(status: AdminSigningJobTransition) {
+    if (!jobId || !canManageSigningJobs) return;
+
+    if (status === "Cancelled" && !window.confirm("Cancel this signing job? Cancelled is terminal and this record cannot be reopened.")) {
+      return;
+    }
+
+    let request: AdminSigningJobStatusRequest;
+    try {
+      request = createAdminStatusRequest(status, failureReason);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "The status request is invalid.");
+      return;
     }
 
     try {
       setUpdating(true);
       setError("");
-      await updateSigningJobStatus(jobId, { status, failureReason });
+      setConflictNotice("");
+      await updateSigningJobStatus(jobId, request);
       await loadJob();
     } catch (err) {
+      if (isApiRequestError(err) && err.status === 409) {
+        await refreshAfterConflict(err.message);
+        return;
+      }
       setError(err instanceof Error ? err.message : "Could not update signing job status.");
     } finally {
       setUpdating(false);
@@ -148,7 +163,6 @@ export default function SigningJobDetailsPage() {
       setError("This signing job is not linked to a submission PDF.");
       return null;
     }
-
     try {
       setPdfBusy(true);
       setError("");
@@ -186,36 +200,39 @@ export default function SigningJobDetailsPage() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading signing job...
+          <Loader2 className="animate-spin" size={20} /> Loading signing job...
         </div>
       </div>
     );
   }
 
-  if (error && !job) {
-    return <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">{error}</div>;
-  }
-
+  if (error && !job) return <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">{error}</div>;
   if (!job) return <p>Signing job not found.</p>;
 
   const submissionId = getSubmissionId(job);
   const canViewPdf = job.status === "Completed" && Boolean(submissionId);
+  const legalTransitions = canManageSigningJobs ? getLegalAdminTransitions(job.status) : [];
+  const canMarkInProgress = legalTransitions.includes("InProgress");
+  const canMarkFailed = legalTransitions.includes("Failed");
+  const canCancel = legalTransitions.includes("Cancelled");
+  const isTerminal = isTerminalSigningJobStatus(job.status);
+  const isKnownStatus = isKnownSigningJobStatus(job.status);
 
   return (
     <div>
       <div className="mb-6">
         <Link to="/signing-jobs" className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          <ArrowLeft size={16} /> Back to Signing Jobs
+          <ArrowLeft size={16} /> Back to Signing Requests
         </Link>
       </div>
 
-      {error && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">{error}</div>}
+      {error && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert">{error}</div>}
+      {conflictNotice && <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-900" role="status">{conflictNotice}</div>}
 
       <div className="mb-6 overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl md:p-8">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-blue-600">Workflow record</p>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-blue-600">Signing request</p>
             <h1 className="text-3xl font-black tracking-tight text-slate-950 md:text-4xl">{job.title}</h1>
             <p className="mt-3 max-w-3xl break-words text-sm leading-6 text-slate-500">{job.jobId}</p>
           </div>
@@ -223,15 +240,46 @@ export default function SigningJobDetailsPage() {
         </div>
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <button onClick={loadJob} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={16} />Refresh</button>
-          <button onClick={() => changeStatus("Pending")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"><TimerReset size={16} />Mark Pending</button>
-          <button onClick={() => changeStatus("InProgress")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"><Clock3 size={16} />Mark In Progress</button>
-          <button onClick={() => changeStatus("Failed")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"><XCircle size={16} />Mark Failed</button>
+          <button type="button" onClick={loadJob} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={16} />Refresh</button>
+          {canMarkInProgress && <button type="button" onClick={() => changeStatus("InProgress")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"><Clock3 size={16} />Mark In Progress</button>}
+          {canCancel && <button type="button" onClick={() => changeStatus("Cancelled")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"><XCircle size={16} />Cancel Request</button>}
           {canViewPdf && <>
-            <button onClick={openSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"><Eye size={16} />View Signed PDF</button>
-            <button onClick={downloadSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><Download size={16} />Download PDF</button>
+            <button type="button" onClick={openSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"><Eye size={16} />View Signed PDF</button>
+            <button type="button" onClick={downloadSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><Download size={16} />Download PDF</button>
           </>}
         </div>
+
+        {!canManageSigningJobs && (
+          <div className="mt-5 rounded-3xl border border-slate-200 bg-slate-50 p-5 text-slate-700">
+            <p className="font-black text-slate-950">Read-only workflow access</p>
+            <p className="mt-1 text-sm leading-6">Your portal permission allows you to review this signing request but not change its server lifecycle state.</p>
+          </div>
+        )}
+
+        {canMarkFailed && (
+          <div className="mt-5 rounded-3xl border border-red-200 bg-red-50 p-5">
+            <label htmlFor="failure-reason" className="block text-sm font-black text-red-950">Failure reason</label>
+            <p className="mt-1 text-sm leading-6 text-red-800">A non-empty reason is required. Failed is terminal and cannot be changed later.</p>
+            <div className="mt-3 flex flex-col gap-3 md:flex-row">
+              <textarea id="failure-reason" value={failureReason} onChange={(event) => setFailureReason(event.target.value)} disabled={updating} maxLength={1000} rows={3} className="min-h-24 flex-1 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-red-200 transition focus:ring-4 disabled:opacity-50" placeholder="Record the verified reason for failure" />
+              <button type="button" onClick={() => changeStatus("Failed")} disabled={updating || !failureReason.trim()} className="inline-flex items-center justify-center gap-2 self-stretch rounded-2xl bg-red-700 px-5 py-3 text-sm font-black text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 md:self-end"><XCircle size={16} />Mark Failed</button>
+            </div>
+          </div>
+        )}
+
+        {isTerminal && (
+          <div className="mt-5 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
+            <AlertTriangle className="mt-0.5 shrink-0" size={20} />
+            <div><p className="font-black">Terminal record — status actions are locked</p><p className="mt-1 text-sm leading-6">Completed, Failed and Cancelled requests are immutable. If work must be attempted again, start a separate traceable request; this record is not reopened or overwritten.</p></div>
+          </div>
+        )}
+
+        {!isKnownStatus && (
+          <div className="mt-5 flex items-start gap-3 rounded-3xl border border-red-200 bg-red-50 p-5 text-red-900">
+            <AlertTriangle className="mt-0.5 shrink-0" size={20} />
+            <p className="text-sm font-bold leading-6">This status is not recognized by the reviewed workflow contract. Management actions are disabled until the authoritative API contract is reconciled.</p>
+          </div>
+        )}
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
