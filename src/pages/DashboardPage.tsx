@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ClipboardList,
   FileText,
-  Loader2,
   Send,
   TimerReset,
   TrendingUp,
@@ -27,6 +26,7 @@ import {
   YAxis,
 } from "recharts";
 import PageHeader from "../components/ui/PageHeader";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import { getDashboardSummary } from "../api/apiClient";
 import type { AdminDashboardSummary } from "../types/adminTypes";
 import {
@@ -202,25 +202,32 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading dashboard...
-        </div>
-      </div>
+      <WorkspaceState
+        kind="loading"
+        title="Loading overview"
+        message="Retrieving the latest forms, records, and signing-request activity."
+      />
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800">
-        {error}
-      </div>
+      <WorkspaceState
+        kind="error"
+        title="Overview could not be loaded"
+        message={error}
+      />
     );
   }
 
   if (!summary) {
-    return <p>No dashboard data found.</p>;
+    return (
+      <WorkspaceState
+        kind="empty"
+        title="No overview data"
+        message="The tenant workspace did not return any overview information."
+      />
+    );
   }
 
   const pieColors = ["#2563eb", "#f59e0b", "#10b981", "#ef4444"];
@@ -228,9 +235,9 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Enterprise overview"
-        title="Dashboard"
-        description="Monitor form activity, signing job movement, submissions, and operational health from one command center."
+        eyebrow="Tenant operations"
+        title="Overview"
+        description="Review current forms, records, signing requests, and recent activity for this tenant."
         action={
           <Link
             to="/signing-jobs/create"
@@ -359,8 +366,8 @@ export default function DashboardPage() {
         </Panel>
 
         <Panel
-          title="Platform Activity"
-          description="High-level volume across the platform."
+          title="Workflow Volume"
+          description="Current form, record, request, and completion totals."
         >
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -376,8 +383,8 @@ export default function DashboardPage() {
         </Panel>
 
         <Panel
-          title="Operational Trend"
-          description="Current activity curve for the system."
+          title="Activity Comparison"
+          description="A comparison of the current workflow totals."
         >
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
