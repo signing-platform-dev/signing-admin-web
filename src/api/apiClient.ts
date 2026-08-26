@@ -33,7 +33,8 @@ export class ApiRequestError extends Error {
   readonly correlationId: string;
 
   constructor(status: number, responseBody: string, correlationId: string) {
-    super(responseBody || `Request failed: ${status}`);
+    const detail = responseBody || `Request failed: ${status}`;
+    super(`${detail} Support code: ${correlationId}`);
     this.name = "ApiRequestError";
     this.status = status;
     this.responseBody = responseBody;
