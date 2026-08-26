@@ -85,8 +85,10 @@ export default function SigningAgentsPage() {
   const [agents, setAgents] = useState<SigningAgentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [searchText, setSearchText] = useState("");
@@ -123,6 +125,25 @@ export default function SigningAgentsPage() {
       }
     } finally {
       setLoading(false);
+      setRefreshing(false);
+    }
+  }
+
+  async function refreshAfterSuccessfulAction(successMessage: string) {
+    setActionMessage(successMessage);
+
+    try {
+      setRefreshing(true);
+      const data = (await getSigningAgents()) as SigningAgentListItem[];
+      setAgents(data);
+    } catch (err) {
+      const refreshMessage =
+        err instanceof Error ? err.message : "Failed to refresh signing desks.";
+
+      setActionError(
+        `The change succeeded, but the latest signing-desk list could not be refreshed: ${refreshMessage} Use Refresh before making another management change.`
+      );
+    } finally {
       setRefreshing(false);
     }
   }
@@ -185,6 +206,7 @@ export default function SigningAgentsPage() {
     }
 
     setActionError("");
+    setActionMessage("");
 
     if (!agentName.trim()) {
       setActionError("Agent name is required.");
@@ -202,17 +224,23 @@ export default function SigningAgentsPage() {
     };
 
     try {
+      setActionBusy(true);
       await createSigningAgent(request);
 
+      const registeredName = request.agentName;
       setAgentName("");
       setApiKey("");
       setShowCreateForm(false);
 
-      await loadAgents(true);
+      await refreshAfterSuccessfulAction(
+        `Signing desk '${registeredName}' was registered successfully.`
+      );
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Failed to register signing desk."
       );
+    } finally {
+      setActionBusy(false);
     }
   }
 
@@ -226,16 +254,24 @@ export default function SigningAgentsPage() {
     }
 
     try {
+      setActionBusy(true);
       setActionError("");
+      setActionMessage("");
+
       await updateSigningAgent(agent.agentId, {
         agentName: agent.agentName,
         isActive,
       });
-      await loadAgents(true);
+
+      await refreshAfterSuccessfulAction(
+        `Signing desk '${agent.agentName}' was ${isActive ? "activated" : "deactivated"} successfully.`
+      );
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Failed to update signing desk."
       );
+    } finally {
+      setActionBusy(false);
     }
   }
 
@@ -246,6 +282,7 @@ export default function SigningAgentsPage() {
     }
 
     setActionError("");
+    setActionMessage("");
     setRotateTargetId(agent.agentId);
     setRotateNewKey("");
   }
@@ -268,15 +305,25 @@ export default function SigningAgentsPage() {
       return;
     }
 
+    const targetName = rotateTarget?.agentName ?? "the signing desk";
+
     try {
+      setActionBusy(true);
       setActionError("");
+      setActionMessage("");
+
       await rotateSigningAgentKey(rotateTargetId, rotateNewKey.trim());
       closeRotateKey();
-      await loadAgents(true);
+
+      await refreshAfterSuccessfulAction(
+        `API key rotation succeeded for '${targetName}'. Update that Windows agent with the new key. Do not repeat the rotation just because the list refresh fails.`
+      );
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Failed to rotate API key."
       );
+    } finally {
+      setActionBusy(false);
     }
   }
 
@@ -331,7 +378,8 @@ export default function SigningAgentsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateForm(!showCreateForm)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800"
+                disabled={actionBusy || refreshing}
+                className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
                 aria-expanded={showCreateForm}
               >
                 {showCreateForm ? (
@@ -352,6 +400,16 @@ export default function SigningAgentsPage() {
           role="alert"
         >
           {actionError}
+        </div>
+      )}
+
+      {actionMessage && (
+        <div
+          className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800"
+          role="status"
+          aria-live="polite"
+        >
+          {actionMessage}
         </div>
       )}
 
@@ -402,6 +460,7 @@ export default function SigningAgentsPage() {
                 value={agentName}
                 onChange={(event) => setAgentName(event.target.value)}
                 placeholder="Reception-PC-01"
+                disabled={actionBusy}
               />
             </div>
 
@@ -421,6 +480,7 @@ export default function SigningAgentsPage() {
                 value={apiKey}
                 onChange={(event) => setApiKey(event.target.value)}
                 placeholder="Secret to configure on the Windows agent"
+                disabled={actionBusy}
               />
             </div>
           </div>
@@ -428,9 +488,10 @@ export default function SigningAgentsPage() {
           <div className="mt-5 flex justify-end">
             <button
               type="submit"
-              className="rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:bg-blue-800"
+              disabled={actionBusy || refreshing}
+              className="rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Register Desk
+              {actionBusy ? "Registering..." : "Register Desk"}
             </button>
           </div>
         </form>
@@ -464,21 +525,24 @@ export default function SigningAgentsPage() {
                 value={rotateNewKey}
                 onChange={(event) => setRotateNewKey(event.target.value)}
                 placeholder="Enter the new secret"
+                disabled={actionBusy}
               />
             </div>
 
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="rounded-2xl bg-amber-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-200 transition hover:bg-amber-800"
+                disabled={actionBusy || refreshing}
+                className="rounded-2xl bg-amber-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-200 transition hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Rotate Key
+                {actionBusy ? "Rotating..." : "Rotate Key"}
               </button>
 
               <button
                 type="button"
                 onClick={closeRotateKey}
-                className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                disabled={actionBusy}
+                className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -515,7 +579,7 @@ export default function SigningAgentsPage() {
           <button
             type="button"
             onClick={() => void loadAgents(true)}
-            disabled={refreshing}
+            disabled={refreshing || actionBusy}
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
@@ -629,7 +693,8 @@ export default function SigningAgentsPage() {
                               <button
                                 type="button"
                                 onClick={() => openRotateKey(agent)}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700 transition hover:bg-amber-100"
+                                disabled={actionBusy || refreshing}
+                                className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <Key size={14} aria-hidden="true" />
                                 Rotate Key
@@ -641,7 +706,8 @@ export default function SigningAgentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleStatusChange(agent, false)}
-                                  className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-100"
+                                  disabled={actionBusy || refreshing}
+                                  className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   <XCircle size={14} aria-hidden="true" />
                                   Deactivate
@@ -650,7 +716,8 @@ export default function SigningAgentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleStatusChange(agent, true)}
-                                  className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100"
+                                  disabled={actionBusy || refreshing}
+                                  className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   <CheckCircle2 size={14} aria-hidden="true" />
                                   Activate
