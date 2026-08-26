@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getSystemSettings, updateSystemSettings } from "../api/apiClient";
+import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import WorkspaceState from "../components/ui/WorkspaceState";
 import type {
@@ -73,9 +74,12 @@ function FieldLabel({
 }
 
 const inputClass =
-  "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-900 placeholder:text-slate-400";
+  "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600";
 
 export default function SystemSettingsPage() {
+  const { hasPermission } = useAuth();
+  const canManageSettings = hasPermission("settings.manage");
+
   const [settings, setSettings] = useState<SystemSettings | null>(null);
 
   const [companyName, setCompanyName] = useState("");
@@ -138,6 +142,11 @@ export default function SystemSettingsPage() {
     setSaveError("");
     setMessage("");
 
+    if (!canManageSettings) {
+      setSaveError("Your role can view tenant settings but cannot change them.");
+      return;
+    }
+
     if (!settings) {
       setSaveError("Settings are not loaded. Reload this page before saving.");
       return;
@@ -177,12 +186,12 @@ export default function SystemSettingsPage() {
       const refreshed = (await getSystemSettings()) as SystemSettings;
       applySettings(refreshed);
 
-      setMessage("System settings saved successfully.");
+      setMessage("Tenant settings saved successfully.");
     } catch (err) {
       if (err instanceof Error) {
         setSaveError(err.message);
       } else {
-        setSaveError("Failed to save system settings.");
+        setSaveError("Failed to save tenant settings.");
       }
     } finally {
       setSaving(false);
@@ -229,6 +238,16 @@ export default function SystemSettingsPage() {
         description="Configure organization details, ERP callback settings, certificate mode, device heartbeat behavior, and signing policy."
       />
 
+      {!canManageSettings && (
+        <div
+          className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-900"
+          role="note"
+        >
+          Your role has read-only access to tenant settings. Editing and saving
+          require the settings management permission.
+        </div>
+      )}
+
       {saveError && (
         <div
           className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
@@ -262,10 +281,11 @@ export default function SystemSettingsPage() {
                 <Building2 size={18} className="text-slate-400" aria-hidden="true" />
                 <input
                   id="settings-company-name"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={companyName}
                   onChange={(event) => setCompanyName(event.target.value)}
                   placeholder="Organization name"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -276,10 +296,11 @@ export default function SystemSettingsPage() {
                 <Globe2 size={18} className="text-slate-400" aria-hidden="true" />
                 <input
                   id="settings-company-logo"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={companyLogoUrl}
                   onChange={(event) => setCompanyLogoUrl(event.target.value)}
                   placeholder="https://example.com/logo.png"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -290,10 +311,11 @@ export default function SystemSettingsPage() {
                 <MapPin size={18} className="text-slate-400" aria-hidden="true" />
                 <input
                   id="settings-default-branch"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={defaultBranch}
                   onChange={(event) => setDefaultBranch(event.target.value)}
                   placeholder="Accra"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -305,10 +327,11 @@ export default function SystemSettingsPage() {
                 <input
                   id="settings-support-email"
                   type="email"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={supportEmail}
                   onChange={(event) => setSupportEmail(event.target.value)}
                   placeholder="support@example.com"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -325,10 +348,11 @@ export default function SystemSettingsPage() {
                 <Cpu size={18} className="text-slate-400" aria-hidden="true" />
                 <input
                   id="settings-erp-callback"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={erpCallbackUrl}
                   onChange={(event) => setErpCallbackUrl(event.target.value)}
                   placeholder="https://erp.example.com/api/signing-callback"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -340,9 +364,10 @@ export default function SystemSettingsPage() {
 
                 <select
                   id="settings-certificate-mode"
-                  className="w-full border-0 bg-transparent py-3 text-sm font-semibold text-slate-800 focus:shadow-none"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-semibold text-slate-800 focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={certificateMode}
                   onChange={(event) => setCertificateMode(event.target.value)}
+                  disabled={!canManageSettings}
                 >
                   <option>Not configured</option>
                   <option>Windows Certificate Store</option>
@@ -361,6 +386,7 @@ export default function SystemSettingsPage() {
                 value={signingPolicy}
                 onChange={(event) => setSigningPolicy(event.target.value)}
                 placeholder="Describe the document signing policy..."
+                disabled={!canManageSettings}
               />
             </div>
 
@@ -381,7 +407,8 @@ export default function SystemSettingsPage() {
                 onChange={(event) =>
                   setAllowDeviceHeartbeat(event.target.checked)
                 }
-                className="h-5 w-5"
+                className="h-5 w-5 disabled:cursor-not-allowed"
+                disabled={!canManageSettings}
               />
             </label>
           </SectionCard>
@@ -413,6 +440,7 @@ export default function SystemSettingsPage() {
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Internal admin notes..."
+            disabled={!canManageSettings}
           />
 
           <p className="mt-4 text-sm font-medium text-slate-500">
@@ -422,29 +450,31 @@ export default function SystemSettingsPage() {
             </span>
           </p>
 
-          <div className="mt-6 flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-            >
-              {saving ? (
-                <>
-                  <Loader2
-                    className="animate-spin motion-reduce:animate-none"
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save size={16} aria-hidden="true" />
-                  Save Settings
-                </>
-              )}
-            </button>
-          </div>
+          {canManageSettings && (
+            <div className="mt-6 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                {saving ? (
+                  <>
+                    <Loader2
+                      className="animate-spin motion-reduce:animate-none"
+                      size={16}
+                      aria-hidden="true"
+                    />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} aria-hidden="true" />
+                    Save Settings
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </section>
       </form>
     </div>
