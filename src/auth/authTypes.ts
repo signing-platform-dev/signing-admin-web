@@ -6,6 +6,7 @@ export type Permission =
   | "forms.manage"
   | "submissions.view"
   | "signingJobs.view"
+  | "signingJobs.manage"
   | "devices.view"
   | "devices.manage"
   | "signingAgents.view"
