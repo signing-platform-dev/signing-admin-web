@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type { Permission } from "./authTypes";
 import { useAuth } from "./AuthContext";
 
@@ -13,12 +14,11 @@ export default function RequirePermission({
 
   if (!hasPermission(permission)) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800">
-        <h2 className="text-lg font-bold">Access denied</h2>
-        <p className="mt-1 text-sm">
-          Your role does not have permission to open this page.
-        </p>
-      </div>
+      <WorkspaceState
+        kind="permissionDenied"
+        title="Access denied"
+        message="Your role does not have permission to open this page."
+      />
     );
   }
 
