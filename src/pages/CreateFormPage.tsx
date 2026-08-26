@@ -9,17 +9,13 @@ import PageHeader from "../components/ui/PageHeader";
 export default function CreateFormPage() {
   const navigate = useNavigate();
 
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   async function handleCreateForm(payload: FormDefinitionPayload) {
-    setMessage("");
     setError("");
 
     try {
       await createForm(payload);
-      setMessage("Form created successfully.");
-
       navigate(`/forms/${payload.formId}`);
     } catch (err) {
       if (err instanceof Error) {
@@ -34,17 +30,14 @@ export default function CreateFormPage() {
     <div>
       <PageHeader
         title="Create Form"
-        description="Design a new form for the Android signing app."
+        description="Design a new form definition for Android tablet workflows."
       />
 
-      {message && (
-        <div className="mb-4 rounded-lg bg-green-100 p-3 text-green-800">
-          {message}
-        </div>
-      )}
-
       {error && (
-        <div className="mb-4 rounded-lg bg-red-100 p-3 text-red-800">
+        <div
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
+          role="alert"
+        >
           {error}
         </div>
       )}
