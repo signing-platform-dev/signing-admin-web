@@ -23,6 +23,7 @@ import SigningAgentsPage from "./pages/SigningAgentsPage";
 import UsersPage from "./pages/UsersPage";
 import AuditTrailPage from "./pages/AuditTrailPage";
 import SystemSettingsPage from "./pages/SystemSettingsPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
   return (
@@ -103,6 +104,8 @@ export default function App() {
             </RequirePermission>
           }
         />
+
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
