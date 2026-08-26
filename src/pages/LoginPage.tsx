@@ -125,7 +125,7 @@ export default function LoginPage() {
             <FeatureItem
               icon={<Workflow size={20} />}
               title="Signing Requests"
-              text="Review signing work dispatched through the platform without changing its workflow state contract."
+              text="Review signing work dispatched through the platform."
             />
             <FeatureItem
               icon={<ClipboardList size={20} />}
