@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock3,
   Eye,
-  Loader2,
   Plus,
   RefreshCw,
   Search,
@@ -16,6 +15,7 @@ import {
 import { getSigningJobs } from "../api/apiClient";
 import PageHeader from "../components/ui/PageHeader";
 import PaginationControls from "../components/ui/PaginationControls";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type { SigningJobListItem } from "../types/adminTypes";
 import {
   formatDateTime,
@@ -24,7 +24,12 @@ import {
   normalizeSearchText,
 } from "../utils/formDisplay";
 
-type JobStatusFilter = "all" | "Pending" | "InProgress" | "Completed" | "Failed";
+type JobStatusFilter =
+  | "all"
+  | "Pending"
+  | "InProgress"
+  | "Completed"
+  | "Failed";
 type JobSortMode = "newest" | "oldest" | "status";
 
 function getDateValue(dateText: string): number {
@@ -66,6 +71,7 @@ function SummaryCard({
 
         <div
           className={`flex h-11 w-11 items-center justify-center rounded-2xl ring-1 ${toneClass}`}
+          aria-hidden="true"
         >
           {icon}
         </div>
@@ -78,7 +84,8 @@ export default function SigningJobsPage() {
   const [jobs, setJobs] = useState<SigningJobListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
 
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState<JobStatusFilter>("all");
@@ -89,21 +96,24 @@ export default function SigningJobsPage() {
 
   async function loadJobs(showRefreshing = false) {
     try {
-      setError("");
-
       if (showRefreshing) {
         setRefreshing(true);
+        setRefreshError("");
       } else {
         setLoading(true);
+        setLoadError("");
       }
 
       const data = (await getSigningJobs()) as SigningJobListItem[];
       setJobs(data);
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
+      const message =
+        err instanceof Error ? err.message : "Could not load signing requests.";
+
+      if (showRefreshing) {
+        setRefreshError(message);
       } else {
-        setError("Could not load signing jobs.");
+        setLoadError(message);
       }
     } finally {
       setLoading(false);
@@ -112,7 +122,7 @@ export default function SigningJobsPage() {
   }
 
   useEffect(() => {
-    loadJobs();
+    void loadJobs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -141,7 +151,6 @@ export default function SigningJobsPage() {
       );
 
       const matchesSearch = searchableText.includes(search);
-
       const matchesStatus =
         statusFilter === "all" || job.status === statusFilter;
 
@@ -169,7 +178,6 @@ export default function SigningJobsPage() {
 
   const pagedJobs = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
-
     return filteredJobs.slice(startIndex, startIndex + pageSize);
   }, [filteredJobs, currentPage, pageSize]);
 
@@ -182,12 +190,30 @@ export default function SigningJobsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading signing jobs...
-        </div>
-      </div>
+      <WorkspaceState
+        kind="loading"
+        title="Loading signing requests"
+        message="Retrieving the signing requests returned by the current backend workflow queue."
+      />
+    );
+  }
+
+  if (loadError) {
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not load signing requests"
+        message={loadError}
+        action={
+          <button
+            type="button"
+            onClick={() => void loadJobs()}
+            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
@@ -195,28 +221,31 @@ export default function SigningJobsPage() {
     <div>
       <PageHeader
         eyebrow="Workflow queue"
-        title="Signing Jobs"
-        description="Create, monitor, and review signing requests from the backend workflow queue."
+        title="Signing Requests"
+        description="Review signing requests returned by the current backend workflow queue."
         action={
           <Link
             to="/signing-jobs/create"
             className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800"
           >
-            <Plus size={16} />
-            Create Signing Job
+            <Plus size={16} aria-hidden="true" />
+            Create Signing Request
           </Link>
         }
       />
 
-      {error && (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error}
+      {refreshError && (
+        <div
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
+          role="alert"
+        >
+          The existing list remains visible, but the latest refresh failed: {refreshError}
         </div>
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         <SummaryCard
-          label="Total Jobs"
+          label="Loaded Requests"
           value={stats.total}
           icon={<Workflow size={20} />}
           tone="slate"
@@ -251,36 +280,44 @@ export default function SigningJobsPage() {
         />
       </div>
 
-      <div className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
+      <section className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         <div className="mb-4 flex items-center gap-2">
-          <SlidersHorizontal size={18} className="text-blue-600" />
-          <h3 className="font-black text-slate-950">Filter jobs</h3>
+          <SlidersHorizontal size={18} className="text-blue-600" aria-hidden="true" />
+          <h2 className="font-black text-slate-950">Filter signing requests</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="md:col-span-2">
-            <label className="mb-2 block text-sm font-bold text-slate-600">
-              Search Jobs
+            <label
+              htmlFor="signing-requests-search"
+              className="mb-2 block text-sm font-bold text-slate-600"
+            >
+              Search Requests
             </label>
 
             <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-              <Search size={18} className="text-slate-400" />
+              <Search size={18} className="text-slate-400" aria-hidden="true" />
 
               <input
+                id="signing-requests-search"
                 className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:shadow-none"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search by job ID, form ID, customer, status..."
+                placeholder="Search by request ID, form ID, customer, status..."
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold text-slate-600">
+            <label
+              htmlFor="signing-requests-status"
+              className="mb-2 block text-sm font-bold text-slate-600"
+            >
               Status
             </label>
 
             <select
+              id="signing-requests-status"
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-semibold text-slate-700"
               value={statusFilter}
               onChange={(event) =>
@@ -296,11 +333,15 @@ export default function SigningJobsPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold text-slate-600">
+            <label
+              htmlFor="signing-requests-sort"
+              className="mb-2 block text-sm font-bold text-slate-600"
+            >
               Sort
             </label>
 
             <select
+              id="signing-requests-sort"
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-semibold text-slate-700"
               value={sortMode}
               onChange={(event) =>
@@ -315,17 +356,18 @@ export default function SigningJobsPage() {
         </div>
 
         <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500" role="status">
             Showing{" "}
             <span className="font-bold text-slate-900">
               {filteredJobs.length}
             </span>{" "}
             of <span className="font-bold text-slate-900">{jobs.length}</span>{" "}
-            signing jobs.
+            loaded signing requests.
           </p>
 
           <div className="flex flex-col gap-3 md:flex-row">
             <button
+              type="button"
               onClick={clearFilters}
               className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
             >
@@ -333,34 +375,46 @@ export default function SigningJobsPage() {
             </button>
 
             <button
-              onClick={() => loadJobs(true)}
+              type="button"
+              onClick={() => void loadJobs(true)}
               disabled={refreshing}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
                 size={16}
-                className={refreshing ? "animate-spin" : ""}
+                className={
+                  refreshing ? "animate-spin motion-reduce:animate-none" : ""
+                }
+                aria-hidden="true"
               />
-              Refresh
+              {refreshing ? "Refreshing..." : "Refresh"}
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/85 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         {filteredJobs.length === 0 ? (
-          <div className="p-10 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-slate-100 text-slate-500">
-              <Workflow size={24} />
-            </div>
-
-            <h3 className="mt-4 text-lg font-black text-slate-950">
-              No signing jobs found
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              No jobs matched your current search and filter settings.
-            </p>
+          <div className="p-6">
+            <WorkspaceState
+              kind="empty"
+              title={jobs.length === 0 ? "No signing requests found" : "No signing requests match"}
+              message={
+                jobs.length === 0
+                  ? "No signing requests are currently returned for this tenant."
+                  : "No signing requests match the current search and status filters."
+              }
+              action={
+                jobs.length === 0 ? (
+                  <Link
+                    to="/signing-jobs/create"
+                    className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+                  >
+                    Create Signing Request
+                  </Link>
+                ) : undefined
+              }
+            />
           </div>
         ) : (
           <>
@@ -369,7 +423,7 @@ export default function SigningJobsPage() {
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
-                      Job
+                      Request
                     </th>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
                       Customer
@@ -398,7 +452,7 @@ export default function SigningJobsPage() {
                       <td className="p-4">
                         <Link
                           to={`/signing-jobs/${job.jobId}`}
-                          className="font-black text-slate-950 hover:text-blue-600"
+                          className="font-black text-slate-950 hover:text-blue-700"
                         >
                           {job.title}
                         </Link>
@@ -437,7 +491,7 @@ export default function SigningJobsPage() {
                           to={`/signing-jobs/${job.jobId}`}
                           className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
                         >
-                          <Eye size={16} />
+                          <Eye size={16} aria-hidden="true" />
                           View
                         </Link>
                       </td>
