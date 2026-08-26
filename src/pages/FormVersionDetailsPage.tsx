@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getFormByIdAndVersion, restoreForm } from "../api/apiClient";
+import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import WorkspaceState from "../components/ui/WorkspaceState";
 import type { FormDetails } from "../types/adminTypes";
@@ -32,6 +33,8 @@ function getFormStatusClass(form: FormDetails): string {
 export default function FormVersionDetailsPage() {
   const { formId, version } = useParams();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canManageForms = hasPermission("forms.manage");
 
   const [form, setForm] = useState<FormDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +79,7 @@ export default function FormVersionDetailsPage() {
   }, [formId, version]);
 
   async function handleRestoreForm() {
-    if (!form) {
+    if (!form || !canManageForms) {
       return;
     }
 
@@ -147,6 +150,25 @@ export default function FormVersionDetailsPage() {
     );
   }
 
+  const pageAction = form.isArchived ? (
+    canManageForms ? (
+      <button
+        type="button"
+        onClick={handleRestoreForm}
+        className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+      >
+        Restore Form
+      </button>
+    ) : undefined
+  ) : (
+    <Link
+      to={`/forms/${form.formId}`}
+      className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+    >
+      Open Latest Active
+    </Link>
+  );
+
   return (
     <div>
       <div className="mb-6">
@@ -158,24 +180,7 @@ export default function FormVersionDetailsPage() {
       <PageHeader
         title={`${form.title} — Version ${form.version}`}
         description="Read-only view of a specific form version."
-        action={
-          form.isArchived ? (
-            <button
-              type="button"
-              onClick={handleRestoreForm}
-              className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
-            >
-              Restore Form
-            </button>
-          ) : (
-            <Link
-              to={`/forms/${form.formId}`}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-            >
-              Open Latest Active
-            </Link>
-          )
-        }
+        action={pageAction}
       />
 
       {actionError && (
