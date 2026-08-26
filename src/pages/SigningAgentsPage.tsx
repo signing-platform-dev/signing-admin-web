@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   Download,
   Key,
-  Loader2,
   Plus,
   RefreshCw,
   Search,
@@ -23,6 +22,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import PaginationControls from "../components/ui/PaginationControls";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type {
   RegisterSigningAgentRequest,
   SigningAgentListItem,
@@ -30,17 +30,16 @@ import type {
 import { exportRowsToCsv } from "../utils/exportCsv";
 import { formatDateTime, normalizeSearchText } from "../utils/formDisplay";
 
-// An agent counts as "Online" if it has checked in (heartbeat or poll)
-// within this window. Its poll interval is expected to be much shorter than
-// this, so a few missed polls in a row is what actually flips this to
-// offline, not one slightly slow request.
-const ONLINE_THRESHOLD_MINUTES = 5;
+const RECENTLY_SEEN_THRESHOLD_MINUTES = 5;
 
-function isOnline(lastSeenAtUtc?: string | null): boolean {
+function isRecentlySeen(lastSeenAtUtc?: string | null): boolean {
   if (!lastSeenAtUtc) return false;
+
   const lastSeen = new Date(lastSeenAtUtc).getTime();
+  if (!Number.isFinite(lastSeen)) return false;
+
   const minutesAgo = (Date.now() - lastSeen) / 60000;
-  return minutesAgo <= ONLINE_THRESHOLD_MINUTES;
+  return minutesAgo >= 0 && minutesAgo <= RECENTLY_SEEN_THRESHOLD_MINUTES;
 }
 
 function SummaryCard({
@@ -52,10 +51,9 @@ function SummaryCard({
   label: string;
   value: number;
   icon: ReactNode;
-  tone: "blue" | "emerald" | "red" | "slate";
+  tone: "emerald" | "red" | "slate";
 }) {
   const toneClass = {
-    blue: "bg-blue-50 text-blue-700 ring-blue-100",
     emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     red: "bg-red-50 text-red-700 ring-red-100",
     slate: "bg-slate-100 text-slate-700 ring-slate-200",
@@ -71,6 +69,7 @@ function SummaryCard({
 
         <div
           className={`flex h-11 w-11 items-center justify-center rounded-2xl ring-1 ${toneClass}`}
+          aria-hidden="true"
         >
           {icon}
         </div>
@@ -86,7 +85,7 @@ export default function SigningAgentsPage() {
   const [agents, setAgents] = useState<SigningAgentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
 
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -103,21 +102,24 @@ export default function SigningAgentsPage() {
 
   async function loadAgents(showRefreshing = false) {
     try {
-      setError("");
-
       if (showRefreshing) {
         setRefreshing(true);
+        setActionError("");
       } else {
         setLoading(true);
+        setLoadError("");
       }
 
       const data = (await getSigningAgents()) as SigningAgentListItem[];
       setAgents(data);
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
+      const message =
+        err instanceof Error ? err.message : "Failed to load signing desks.";
+
+      if (showRefreshing) {
+        setActionError(message);
       } else {
-        setError("Failed to load signing agents.");
+        setLoadError(message);
       }
     } finally {
       setLoading(false);
@@ -126,7 +128,7 @@ export default function SigningAgentsPage() {
   }
 
   useEffect(() => {
-    loadAgents();
+    void loadAgents();
   }, []);
 
   useEffect(() => {
@@ -136,8 +138,10 @@ export default function SigningAgentsPage() {
   const stats = useMemo(() => {
     return {
       total: agents.length,
-      online: agents.filter((a) => isOnline(a.lastSeenAtUtc)).length,
-      inactive: agents.filter((a) => !a.isActive).length,
+      recentlySeen: agents.filter(
+        (agent) => agent.isActive && isRecentlySeen(agent.lastSeenAtUtc)
+      ).length,
+      inactive: agents.filter((agent) => !agent.isActive).length,
     };
   }, [agents]);
 
@@ -154,11 +158,18 @@ export default function SigningAgentsPage() {
     return filteredAgents.slice(startIndex, startIndex + pageSize);
   }, [filteredAgents, currentPage, pageSize]);
 
+  const rotateTarget = useMemo(
+    () => agents.find((agent) => agent.agentId === rotateTargetId) ?? null,
+    [agents, rotateTargetId]
+  );
+
   function handleExportCsv() {
     const rows = filteredAgents.map((agent) => ({
       AgentName: agent.agentName,
       IsActive: agent.isActive,
       LastSeenAtUtc: agent.lastSeenAtUtc ?? "",
+      RecentlySeenWithinFiveMinutes:
+        agent.isActive && isRecentlySeen(agent.lastSeenAtUtc),
       CreatedAtUtc: agent.createdAtUtc,
     }));
 
@@ -167,6 +178,11 @@ export default function SigningAgentsPage() {
 
   async function handleCreateAgent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!canManageAgents) {
+      setActionError("Your role can view signing desks but cannot register them.");
+      return;
+    }
 
     setActionError("");
 
@@ -194,15 +210,21 @@ export default function SigningAgentsPage() {
 
       await loadAgents(true);
     } catch (err) {
-      if (err instanceof Error) {
-        setActionError(err.message);
-      } else {
-        setActionError("Failed to register signing agent.");
-      }
+      setActionError(
+        err instanceof Error ? err.message : "Failed to register signing desk."
+      );
     }
   }
 
-  async function handleStatusChange(agent: SigningAgentListItem, isActive: boolean) {
+  async function handleStatusChange(
+    agent: SigningAgentListItem,
+    isActive: boolean
+  ) {
+    if (!canManageAgents) {
+      setActionError("Your role can view signing desks but cannot change them.");
+      return;
+    }
+
     try {
       setActionError("");
       await updateSigningAgent(agent.agentId, {
@@ -211,16 +233,35 @@ export default function SigningAgentsPage() {
       });
       await loadAgents(true);
     } catch (err) {
-      if (err instanceof Error) {
-        setActionError(err.message);
-      } else {
-        setActionError("Failed to update agent status.");
-      }
+      setActionError(
+        err instanceof Error ? err.message : "Failed to update signing desk."
+      );
     }
+  }
+
+  function openRotateKey(agent: SigningAgentListItem) {
+    if (!canManageAgents) {
+      setActionError("Your role can view signing desks but cannot rotate keys.");
+      return;
+    }
+
+    setActionError("");
+    setRotateTargetId(agent.agentId);
+    setRotateNewKey("");
+  }
+
+  function closeRotateKey() {
+    setRotateTargetId(null);
+    setRotateNewKey("");
   }
 
   async function handleRotateKey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!canManageAgents) {
+      setActionError("Your role can view signing desks but cannot rotate keys.");
+      return;
+    }
 
     if (!rotateTargetId || !rotateNewKey.trim()) {
       setActionError("A new API key is required.");
@@ -230,26 +271,41 @@ export default function SigningAgentsPage() {
     try {
       setActionError("");
       await rotateSigningAgentKey(rotateTargetId, rotateNewKey.trim());
-      setRotateTargetId(null);
-      setRotateNewKey("");
+      closeRotateKey();
       await loadAgents(true);
     } catch (err) {
-      if (err instanceof Error) {
-        setActionError(err.message);
-      } else {
-        setActionError("Failed to rotate API key.");
-      }
+      setActionError(
+        err instanceof Error ? err.message : "Failed to rotate API key."
+      );
     }
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading signing agents...
-        </div>
-      </div>
+      <WorkspaceState
+        kind="loading"
+        title="Loading signing desks"
+        message="Retrieving the registered Windows signing agents and their recorded check-in times."
+      />
+    );
+  }
+
+  if (loadError) {
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not load signing desks"
+        message={loadError}
+        action={
+          <button
+            type="button"
+            onClick={() => void loadAgents()}
+            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
@@ -257,54 +313,65 @@ export default function SigningAgentsPage() {
     <div>
       <PageHeader
         eyebrow="Branch signing agents"
-        title="Signing Agents"
-        description="Windows machines at each branch that poll the cloud for pending signing jobs. Nothing here connects inbound — agents check in over normal outbound HTTPS."
+        title="Signing Desks"
+        description="Registered Windows signing agents and their latest recorded check-ins. A recent check-in means the desk was seen within five minutes; it is not a live connection test."
         action={
           <div className="flex flex-wrap gap-3">
             <button
+              type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              disabled={filteredAgents.length === 0}
+              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Download size={16} />
+              <Download size={16} aria-hidden="true" />
               Export CSV
             </button>
 
             {canManageAgents && (
               <button
+                type="button"
                 onClick={() => setShowCreateForm(!showCreateForm)}
                 className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800"
+                aria-expanded={showCreateForm}
               >
-                {showCreateForm ? <X size={16} /> : <Plus size={16} />}
-                {showCreateForm ? "Close" : "Register Agent"}
+                {showCreateForm ? (
+                  <X size={16} aria-hidden="true" />
+                ) : (
+                  <Plus size={16} aria-hidden="true" />
+                )}
+                {showCreateForm ? "Close" : "Register Desk"}
               </button>
             )}
           </div>
         }
       />
 
-      {(error || actionError) && (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error || actionError}
+      {actionError && (
+        <div
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
+          role="alert"
+        >
+          {actionError}
         </div>
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <SummaryCard
-          label="Total Agents"
+          label="Registered Desks"
           value={stats.total}
           icon={<ServerCog size={20} />}
           tone="slate"
         />
 
         <SummaryCard
-          label="Online"
-          value={stats.online}
+          label="Recently Seen ≤5m"
+          value={stats.recentlySeen}
           icon={<Wifi size={20} />}
           tone="emerald"
         />
 
         <SummaryCard
-          label="Inactive"
+          label="Deactivated"
           value={stats.inactive}
           icon={<WifiOff size={20} />}
           tone="red"
@@ -316,17 +383,21 @@ export default function SigningAgentsPage() {
           onSubmit={handleCreateAgent}
           className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl"
         >
-          <h3 className="mb-5 text-lg font-black text-slate-950">
-            Register New Signing Agent
-          </h3>
+          <h2 className="mb-5 text-lg font-black text-slate-950">
+            Register New Signing Desk
+          </h2>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-bold text-slate-600">
-                Agent Name
+              <label
+                htmlFor="signing-desk-name"
+                className="mb-2 block text-sm font-bold text-slate-600"
+              >
+                Desk / Agent Name
               </label>
 
               <input
+                id="signing-desk-name"
                 className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium"
                 value={agentName}
                 onChange={(event) => setAgentName(event.target.value)}
@@ -335,16 +406,21 @@ export default function SigningAgentsPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold text-slate-600">
+              <label
+                htmlFor="signing-desk-api-key"
+                className="mb-2 block text-sm font-bold text-slate-600"
+              >
                 Agent API Key
               </label>
 
               <input
+                id="signing-desk-api-key"
                 type="password"
+                autoComplete="off"
                 className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium"
                 value={apiKey}
                 onChange={(event) => setApiKey(event.target.value)}
-                placeholder="Shared secret to set in the agent's config on that machine"
+                placeholder="Secret to configure on the Windows agent"
               />
             </div>
           </div>
@@ -352,52 +428,56 @@ export default function SigningAgentsPage() {
           <div className="mt-5 flex justify-end">
             <button
               type="submit"
-              className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:bg-blue-700"
+              className="rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:bg-blue-800"
             >
-              Register Agent
+              Register Desk
             </button>
           </div>
         </form>
       )}
 
-      {rotateTargetId && canManageAgents && (
+      {rotateTarget && canManageAgents && (
         <form
           onSubmit={handleRotateKey}
-          className="mb-6 rounded-[1.75rem] border border-amber-200 bg-amber-50/70 p-6 shadow-xl shadow-amber-100/70"
+          className="mb-6 rounded-[1.75rem] border border-amber-200 bg-amber-50 p-6 shadow-xl shadow-amber-100/70"
         >
-          <h3 className="mb-4 text-lg font-black text-slate-950">
-            Rotate API Key
-          </h3>
+          <h2 className="text-lg font-black text-slate-950">Rotate API Key</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Set a new API key for <span className="font-bold">{rotateTarget.agentName}</span>.
+            The Windows agent must be updated with the same new secret.
+          </p>
 
-          <div className="flex flex-col gap-4 md:flex-row md:items-end">
+          <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end">
             <div className="flex-1">
-              <label className="mb-2 block text-sm font-bold text-slate-600">
+              <label
+                htmlFor="rotate-signing-desk-key"
+                className="mb-2 block text-sm font-bold text-slate-600"
+              >
                 New API Key
               </label>
 
               <input
+                id="rotate-signing-desk-key"
                 type="password"
+                autoComplete="off"
                 className="w-full rounded-2xl border border-slate-200 bg-white p-3 text-sm font-medium"
                 value={rotateNewKey}
                 onChange={(event) => setRotateNewKey(event.target.value)}
-                placeholder="Paste the new secret you'll set on the agent's machine"
+                placeholder="Enter the new secret"
               />
             </div>
 
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="rounded-2xl bg-amber-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-200 transition hover:bg-amber-700"
+                className="rounded-2xl bg-amber-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amber-200 transition hover:bg-amber-800"
               >
                 Rotate Key
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  setRotateTargetId(null);
-                  setRotateNewKey("");
-                }}
+                onClick={closeRotateKey}
                 className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 Cancel
@@ -407,49 +487,63 @@ export default function SigningAgentsPage() {
         </form>
       )}
 
-      <div className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
+      <section className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         <div className="mb-4 flex items-center gap-2">
-          <SlidersHorizontal size={18} className="text-blue-600" />
-          <h3 className="font-black text-slate-950">Filter agents</h3>
+          <SlidersHorizontal size={18} className="text-blue-600" aria-hidden="true" />
+          <h2 className="font-black text-slate-950">Filter signing desks</h2>
         </div>
 
+        <label
+          htmlFor="signing-desks-search"
+          className="mb-2 block text-sm font-bold text-slate-600"
+        >
+          Search desks
+        </label>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-          <Search size={18} className="text-slate-400" />
+          <Search size={18} className="text-slate-400" aria-hidden="true" />
 
           <input
+            id="signing-desks-search"
             className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:shadow-none"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Search agent name..."
+            placeholder="Search desk or agent name..."
           />
         </div>
 
         <div className="mt-5 flex justify-end">
           <button
-            onClick={() => loadAgents(true)}
+            type="button"
+            onClick={() => void loadAgents(true)}
             disabled={refreshing}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-            Refresh
+            <RefreshCw
+              size={16}
+              className={
+                refreshing ? "animate-spin motion-reduce:animate-none" : ""
+              }
+              aria-hidden="true"
+            />
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
-      </div>
+      </section>
 
       <div className="overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/85 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         {filteredAgents.length === 0 ? (
-          <div className="p-10 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-slate-100 text-slate-500">
-              <ServerCog size={24} />
-            </div>
-
-            <h3 className="mt-4 text-lg font-black text-slate-950">
-              No signing agents found
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Register a Windows machine's agent to start dispatching signing jobs to it.
-            </p>
+          <div className="p-6">
+            <WorkspaceState
+              kind="empty"
+              title={agents.length === 0 ? "No signing desks registered" : "No signing desks match"}
+              message={
+                agents.length === 0
+                  ? canManageAgents
+                    ? "Register a Windows signing agent when a signing desk is ready to be configured."
+                    : "No Windows signing agents are registered for this tenant."
+                  : "No signing desks match the current search text."
+              }
+            />
           </div>
         ) : (
           <>
@@ -458,13 +552,13 @@ export default function SigningAgentsPage() {
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
-                      Agent
+                      Desk
                     </th>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
                       Last Seen
                     </th>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
-                      Status
+                      Check-in State
                     </th>
                     <th className="p-4 text-right text-xs font-black uppercase tracking-wide text-slate-500">
                       Actions
@@ -474,7 +568,7 @@ export default function SigningAgentsPage() {
 
                 <tbody>
                   {pagedAgents.map((agent) => {
-                    const online = isOnline(agent.lastSeenAtUtc);
+                    const recentlySeen = isRecentlySeen(agent.lastSeenAtUtc);
 
                     return (
                       <tr
@@ -483,7 +577,10 @@ export default function SigningAgentsPage() {
                       >
                         <td className="p-4">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+                            <div
+                              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"
+                              aria-hidden="true"
+                            >
                               <ServerCog size={18} />
                             </div>
 
@@ -492,7 +589,7 @@ export default function SigningAgentsPage() {
                                 {agent.agentName}
                               </p>
                               <p className="mt-1 text-xs text-slate-500">
-                                Windows Agent
+                                Windows signing agent
                               </p>
                             </div>
                           </div>
@@ -509,15 +606,15 @@ export default function SigningAgentsPage() {
                             <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-600">
                               Deactivated
                             </span>
-                          ) : online ? (
+                          ) : recentlySeen ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                              <Wifi size={12} />
-                              Online
+                              <Wifi size={12} aria-hidden="true" />
+                              Recently Seen
                             </span>
                           ) : agent.lastSeenAtUtc ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
-                              <WifiOff size={12} />
-                              Offline
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                              <WifiOff size={12} aria-hidden="true" />
+                              Not Recently Seen
                             </span>
                           ) : (
                             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">
@@ -530,10 +627,11 @@ export default function SigningAgentsPage() {
                           <div className="flex flex-wrap justify-end gap-2">
                             {canManageAgents && (
                               <button
-                                onClick={() => setRotateTargetId(agent.agentId)}
+                                type="button"
+                                onClick={() => openRotateKey(agent)}
                                 className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700 transition hover:bg-amber-100"
                               >
-                                <Key size={14} />
+                                <Key size={14} aria-hidden="true" />
                                 Rotate Key
                               </button>
                             )}
@@ -541,18 +639,20 @@ export default function SigningAgentsPage() {
                             {canManageAgents &&
                               (agent.isActive ? (
                                 <button
-                                  onClick={() => handleStatusChange(agent, false)}
+                                  type="button"
+                                  onClick={() => void handleStatusChange(agent, false)}
                                   className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-100"
                                 >
-                                  <XCircle size={14} />
+                                  <XCircle size={14} aria-hidden="true" />
                                   Deactivate
                                 </button>
                               ) : (
                                 <button
-                                  onClick={() => handleStatusChange(agent, true)}
+                                  type="button"
+                                  onClick={() => void handleStatusChange(agent, true)}
                                   className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100"
                                 >
-                                  <CheckCircle2 size={14} />
+                                  <CheckCircle2 size={14} aria-hidden="true" />
                                   Activate
                                 </button>
                               ))}
