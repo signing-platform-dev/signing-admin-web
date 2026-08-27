@@ -72,9 +72,9 @@ export default function LoginPage() {
   if (user) return <Navigate to="/" replace />;
 
   return (
-    <div className="min-h-screen overflow-hidden bg-slate-950">
+    <div className="signy-login min-h-screen overflow-hidden bg-slate-950">
       <div
-        className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.35),transparent_28rem),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.2),transparent_26rem)]"
+        className="signy-login-backdrop absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.35),transparent_28rem),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.2),transparent_26rem)]"
         aria-hidden="true"
       />
 
@@ -141,7 +141,7 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center justify-center p-4 md:p-8">
-          <div className="w-full max-w-md rounded-[2rem] border border-white/70 bg-white/95 p-8 shadow-2xl shadow-black/30 backdrop-blur-xl">
+          <div className="signy-login-card w-full max-w-md rounded-[2rem] border border-white/70 bg-white/95 p-8 shadow-2xl shadow-black/30 backdrop-blur-xl">
             <div className="mb-8 text-center">
               <div
                 className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-950 text-2xl font-black text-white shadow-xl"

@@ -192,6 +192,52 @@ body {
   border-color: color-mix(in srgb, var(--signy-gold) 44%, white) !important;
 }
 
+/* Login: exact Signy accents with readable supporting copy on plum. */
+.signy-login {
+  background: var(--signy-plum-deep) !important;
+}
+
+.signy-login-backdrop {
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(54, 197, 240, 0.16),
+      transparent 30rem
+    ),
+    radial-gradient(
+      circle at bottom right,
+      rgba(97, 31, 105, 0.82),
+      transparent 28rem
+    ),
+    linear-gradient(135deg, var(--signy-plum) 0%, var(--signy-ink) 100%) !important;
+}
+
+.signy-login .text-blue-200 {
+  color: var(--signy-lavender) !important;
+}
+
+.signy-login .text-slate-400 {
+  color: #d8ceda !important;
+}
+
+.signy-login [class~="bg-white/10"] {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.signy-login-card {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: #e7e2e8 !important;
+  box-shadow: 0 24px 60px rgba(29, 28, 29, 0.3) !important;
+}
+
+.signy-login-card .text-slate-400 {
+  color: #847d86 !important;
+}
+
+.signy-login-card .bg-slate-50 {
+  background-color: #faf9fa !important;
+}
+
 /* Shell: one strong plum anchor, then mostly light content like the reference. */
 .signy-shell {
   background: #fbfafb !important;
