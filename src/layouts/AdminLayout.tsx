@@ -8,7 +8,6 @@ import {
   LogOut,
   Menu,
   Moon,
-  Search,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -48,26 +47,26 @@ type AuthUserView = {
 };
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", to: "/", icon: <LayoutDashboard size={18} />, permission: "dashboard.view" },
-  { label: "Forms", to: "/forms", icon: <FileText size={18} />, permission: "forms.view" },
-  { label: "Submissions", to: "/submissions", icon: <ClipboardList size={18} />, permission: "submissions.view" },
-  { label: "Signing Jobs", to: "/signing-jobs", icon: <Workflow size={18} />, permission: "signingJobs.view" },
-  { label: "Signing Agents", to: "/signing-agents", icon: <ServerCog size={18} />, permission: "signingAgents.view" },
-  { label: "Users", to: "/users", icon: <UsersRound size={18} />, permission: "users.manage" },
-  { label: "Audit Trail", to: "/audit-trail", icon: <History size={18} />, permission: "audit.view" },
-  { label: "Settings", to: "/settings", icon: <Settings size={18} />, permission: "settings.view" },
+  { label: "Overview", to: "/", icon: <LayoutDashboard size={18} />, permission: "dashboard.view" },
+  { label: "Forms & Templates", to: "/forms", icon: <FileText size={18} />, permission: "forms.view" },
+  { label: "Documents & Records", to: "/submissions", icon: <ClipboardList size={18} />, permission: "submissions.view" },
+  { label: "Signing Requests", to: "/signing-jobs", icon: <Workflow size={18} />, permission: "signingJobs.view" },
+  { label: "Signing Desks", to: "/signing-agents", icon: <ServerCog size={18} />, permission: "signingAgents.view" },
+  { label: "Users & Roles", to: "/users", icon: <UsersRound size={18} />, permission: "users.manage" },
+  { label: "Audit & Reports", to: "/audit-trail", icon: <History size={18} />, permission: "audit.view" },
+  { label: "Tenant Settings", to: "/settings", icon: <Settings size={18} />, permission: "settings.view" },
 ];
 
 function getPageTitle(pathname: string) {
-  if (pathname === "/") return "Dashboard";
-  if (pathname.startsWith("/forms")) return "Forms";
-  if (pathname.startsWith("/submissions")) return "Submissions";
-  if (pathname.startsWith("/signing-jobs")) return "Signing Jobs";
-  if (pathname.startsWith("/signing-agents")) return "Signing Agents";
-  if (pathname.startsWith("/users")) return "User Management";
-  if (pathname.startsWith("/audit-trail")) return "Audit Trail";
-  if (pathname.startsWith("/settings")) return "System Settings";
-  return "Admin Portal";
+  if (pathname === "/") return "Overview";
+  if (pathname.startsWith("/forms")) return "Forms & Templates";
+  if (pathname.startsWith("/submissions")) return "Documents & Records";
+  if (pathname.startsWith("/signing-jobs")) return "Signing Requests";
+  if (pathname.startsWith("/signing-agents")) return "Signing Desks";
+  if (pathname.startsWith("/users")) return "Users & Roles";
+  if (pathname.startsWith("/audit-trail")) return "Audit & Reports";
+  if (pathname.startsWith("/settings")) return "Tenant Settings";
+  return "Tenant Workspace";
 }
 
 export default function AdminLayout() {
@@ -174,7 +173,7 @@ export default function AdminLayout() {
             {renderBrandMark("h-12 w-12 shrink-0 rounded-3xl shadow-xl")}
             <div className="min-w-0">
               <p className="truncate text-lg font-black tracking-tight">{tenantName}</p>
-              <p className="truncate text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">{tenantSlug || "Admin workspace"}</p>
+              <p className="truncate text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">{tenantSlug || "Tenant workspace"}</p>
             </div>
           </div>
           <button type="button" onClick={() => setMobileSidebarOpen(false)} className="rounded-2xl p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"><X size={20} /></button>
@@ -182,7 +181,7 @@ export default function AdminLayout() {
 
         <div className="mx-6 mb-6 rounded-3xl border border-white/10 bg-white/5 p-4">
           <div className="mb-3 flex items-center gap-2 text-blue-200"><Sparkles size={17} /><p className="text-xs font-black uppercase tracking-[0.18em]">Live Workspace</p></div>
-          <p className="text-sm leading-6 text-slate-400">Forms, signatures, jobs, users, and audit activity for {tenantName}.</p>
+          <p className="text-sm leading-6 text-slate-400">Signing requests, records, templates, users, desks, and audit activity for {tenantName}.</p>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 pb-6">{renderNav()}</div>
@@ -208,8 +207,6 @@ export default function AdminLayout() {
               <button type="button" onClick={() => setMobileSidebarOpen(true)} className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm lg:hidden"><Menu size={20} /></button>
               <div><p className="text-xs font-black uppercase tracking-[0.22em] text-blue-600">{tenantName}</p><h1 className="text-xl font-black tracking-tight text-slate-950 md:text-2xl">{getPageTitle(location.pathname)}</h1></div>
             </div>
-
-            <div className="hidden min-w-[280px] max-w-md flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 md:flex"><Search size={18} className="text-slate-400" /><input className="w-full border-0 bg-transparent py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:shadow-none" placeholder="Search workspace..." /></div>
 
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => setIsDarkMode((current) => !current)} className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50" title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>{isDarkMode ? <Sun size={17} /> : <Moon size={17} />}<span className="hidden sm:inline">{isDarkMode ? "Light" : "Dark"}</span></button>

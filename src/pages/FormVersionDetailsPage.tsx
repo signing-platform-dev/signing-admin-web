@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getFormByIdAndVersion, restoreForm } from "../api/apiClient";
+import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type { FormDetails } from "../types/adminTypes";
 
 function getFormStatusText(form: FormDetails): string {
@@ -31,6 +33,8 @@ function getFormStatusClass(form: FormDetails): string {
 export default function FormVersionDetailsPage() {
   const { formId, version } = useParams();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canManageForms = hasPermission("forms.manage");
 
   const [form, setForm] = useState<FormDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,7 +79,7 @@ export default function FormVersionDetailsPage() {
   }, [formId, version]);
 
   async function handleRestoreForm() {
-    if (!form) {
+    if (!form || !canManageForms) {
       return;
     }
 
@@ -88,6 +92,7 @@ export default function FormVersionDetailsPage() {
     }
 
     try {
+      setActionError("");
       await restoreForm(form.formId);
       navigate(`/forms/${form.formId}`);
     } catch (err) {
@@ -100,21 +105,74 @@ export default function FormVersionDetailsPage() {
   }
 
   if (loading) {
-    return <p>Loading form version...</p>;
+    return (
+      <WorkspaceState
+        kind="loading"
+        title="Loading form version"
+        message="Retrieving this read-only version of the form definition."
+      />
+    );
   }
 
   if (error) {
-    return <p className="text-red-600">{error}</p>;
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not load this form version"
+        message={error}
+        action={
+          <Link
+            to="/forms"
+            className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Back to Forms
+          </Link>
+        }
+      />
+    );
   }
 
   if (!form) {
-    return <p>Form version not found.</p>;
+    return (
+      <WorkspaceState
+        kind="notFound"
+        title="Form version not found"
+        message="The requested form version is not available in this tenant workspace."
+        action={
+          <Link
+            to="/forms"
+            className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Back to Forms
+          </Link>
+        }
+      />
+    );
   }
+
+  const pageAction = form.isArchived ? (
+    canManageForms ? (
+      <button
+        type="button"
+        onClick={handleRestoreForm}
+        className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+      >
+        Restore Form
+      </button>
+    ) : undefined
+  ) : (
+    <Link
+      to={`/forms/${form.formId}`}
+      className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+    >
+      Open Latest Active
+    </Link>
+  );
 
   return (
     <div>
       <div className="mb-6">
-        <Link to="/forms" className="text-blue-600 hover:underline">
+        <Link to="/forms" className="text-blue-700 hover:underline">
           ← Back to Forms
         </Link>
       </div>
@@ -122,36 +180,23 @@ export default function FormVersionDetailsPage() {
       <PageHeader
         title={`${form.title} — Version ${form.version}`}
         description="Read-only view of a specific form version."
-        action={
-          form.isArchived ? (
-            <button
-              onClick={handleRestoreForm}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
-            >
-              Restore Form
-            </button>
-          ) : (
-            <Link
-              to={`/forms/${form.formId}`}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              Open Latest Active
-            </Link>
-          )
-        }
+        action={pageAction}
       />
 
       {actionError && (
-        <div className="mb-4 rounded-lg bg-red-100 p-3 text-red-800">
+        <div
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
+          role="alert"
+        >
           {actionError}
         </div>
       )}
 
       <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div>
             <p className="text-sm text-slate-500">Form ID</p>
-            <p className="font-semibold">{form.formId}</p>
+            <p className="break-words font-semibold">{form.formId}</p>
           </div>
 
           <div>
@@ -177,37 +222,45 @@ export default function FormVersionDetailsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 p-4">
-          <h3 className="font-bold text-slate-900">Fields in this version</h3>
+          <h2 className="font-bold text-slate-900">Fields in this version</h2>
         </div>
 
-        <table className="w-full">
-          <thead className="bg-slate-100">
-            <tr>
-              <th className="p-3 text-left">Field ID</th>
-              <th className="p-3 text-left">Label</th>
-              <th className="p-3 text-left">Type</th>
-              <th className="p-3 text-left">Required</th>
-              <th className="p-3 text-left">Options</th>
-            </tr>
-          </thead>
+        {form.fields.length === 0 ? (
+          <div className="p-6 text-sm text-slate-600" role="status">
+            This form version does not contain any fields.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px]">
+              <thead className="bg-slate-100">
+                <tr>
+                  <th className="p-3 text-left">Field ID</th>
+                  <th className="p-3 text-left">Label</th>
+                  <th className="p-3 text-left">Type</th>
+                  <th className="p-3 text-left">Required</th>
+                  <th className="p-3 text-left">Options</th>
+                </tr>
+              </thead>
 
-          <tbody>
-            {form.fields.map((field) => (
-              <tr key={field.id} className="border-t border-slate-200">
-                <td className="p-3">{field.id}</td>
-                <td className="p-3">{field.label}</td>
-                <td className="p-3">{field.type}</td>
-                <td className="p-3">{field.required ? "Yes" : "No"}</td>
-                <td className="p-3">
-                  {field.options.length > 0 ? field.options.join(", ") : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              <tbody>
+                {form.fields.map((field) => (
+                  <tr key={field.id} className="border-t border-slate-200">
+                    <td className="p-3">{field.id}</td>
+                    <td className="p-3">{field.label}</td>
+                    <td className="p-3">{field.type}</td>
+                    <td className="p-3">{field.required ? "Yes" : "No"}</td>
+                    <td className="p-3">
+                      {field.options.length > 0 ? field.options.join(", ") : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

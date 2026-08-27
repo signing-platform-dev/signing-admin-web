@@ -4,6 +4,8 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   color-scheme: light;
+  --signy-focus: #2563eb;
+  --signy-focus-ring: rgba(37, 99, 235, 0.2);
   background: #f8fafc;
   color: #0f172a;
   font-synthesis: none;
@@ -18,6 +20,8 @@ html {
 
 html.dark {
   color-scheme: dark;
+  --signy-focus: #93c5fd;
+  --signy-focus-ring: rgba(147, 197, 253, 0.24);
   background: #020617;
 }
 
@@ -66,12 +70,35 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #3b82f6 !important;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14);
+  border-color: var(--signy-focus) !important;
+  box-shadow: 0 0 0 4px var(--signy-focus-ring);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--signy-focus);
+  outline-offset: 3px;
 }
 
 ::selection {
   background: rgba(37, 99, 235, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Main dark-mode surface system */

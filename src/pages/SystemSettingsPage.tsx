@@ -13,7 +13,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getSystemSettings, updateSystemSettings } from "../api/apiClient";
+import { useAuth } from "../auth/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type {
   SystemSettings,
   UpdateSystemSettingsRequest,
@@ -32,14 +34,17 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
+    <section className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
       <div className="mb-6 flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100"
+          aria-hidden="true"
+        >
           {icon}
         </div>
 
         <div>
-          <h3 className="text-lg font-black text-slate-950">{title}</h3>
+          <h2 className="text-lg font-black text-slate-950">{title}</h2>
           <p className="mt-1 text-sm leading-6 text-slate-500">
             {description}
           </p>
@@ -47,22 +52,34 @@ function SectionCard({
       </div>
 
       <div className="space-y-5">{children}</div>
-    </div>
+    </section>
   );
 }
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
+function FieldLabel({
+  htmlFor,
+  children,
+}: {
+  htmlFor: string;
+  children: React.ReactNode;
+}) {
   return (
-    <label className="mb-2 block text-sm font-bold text-slate-600">
+    <label
+      htmlFor={htmlFor}
+      className="mb-2 block text-sm font-bold text-slate-600"
+    >
       {children}
     </label>
   );
 }
 
 const inputClass =
-  "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-900 placeholder:text-slate-400";
+  "w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-600";
 
 export default function SystemSettingsPage() {
+  const { hasPermission } = useAuth();
+  const canManageSettings = hasPermission("settings.manage");
+
   const [settings, setSettings] = useState<SystemSettings | null>(null);
 
   const [companyName, setCompanyName] = useState("");
@@ -78,56 +95,75 @@ export default function SystemSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    async function loadSettings() {
-      try {
-        const data = (await getSystemSettings()) as SystemSettings;
+  function applySettings(data: SystemSettings) {
+    setSettings(data);
+    setCompanyName(data.companyName ?? "");
+    setCompanyLogoUrl(data.companyLogoUrl ?? "");
+    setDefaultBranch(data.defaultBranch ?? "");
+    setSupportEmail(data.supportEmail ?? "");
+    setErpCallbackUrl(data.erpCallbackUrl ?? "");
+    setCertificateMode(data.certificateMode ?? "Not configured");
+    setSigningPolicy(data.signingPolicy ?? "Basic approval signature");
+    setAllowDeviceHeartbeat(data.allowDeviceHeartbeat);
+    setNotes(data.notes ?? "");
+  }
 
-        setSettings(data);
-        setCompanyName(data.companyName ?? "");
-        setCompanyLogoUrl(data.companyLogoUrl ?? "");
-        setDefaultBranch(data.defaultBranch ?? "");
-        setSupportEmail(data.supportEmail ?? "");
-        setErpCallbackUrl(data.erpCallbackUrl ?? "");
-        setCertificateMode(data.certificateMode ?? "Not configured");
-        setSigningPolicy(data.signingPolicy ?? "Basic approval signature");
-        setAllowDeviceHeartbeat(data.allowDeviceHeartbeat);
-        setNotes(data.notes ?? "");
-      } catch (err) {
-        if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError("Failed to load system settings.");
-        }
-      } finally {
-        setLoading(false);
+  async function loadSettings() {
+    try {
+      setLoading(true);
+      setLoadError("");
+
+      const data = (await getSystemSettings()) as SystemSettings;
+      applySettings(data);
+    } catch (err) {
+      setSettings(null);
+
+      if (err instanceof Error) {
+        setLoadError(err.message);
+      } else {
+        setLoadError("Failed to load system settings.");
       }
+    } finally {
+      setLoading(false);
     }
+  }
 
-    loadSettings();
+  useEffect(() => {
+    void loadSettings();
   }, []);
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setError("");
+    setSaveError("");
     setMessage("");
 
+    if (!canManageSettings) {
+      setSaveError("Your role can view tenant settings but cannot change them.");
+      return;
+    }
+
+    if (!settings) {
+      setSaveError("Settings are not loaded. Reload this page before saving.");
+      return;
+    }
+
     if (!companyName.trim()) {
-      setError("Company name is required.");
+      setSaveError("Company name is required.");
       return;
     }
 
     if (!certificateMode.trim()) {
-      setError("Certificate mode is required.");
+      setSaveError("Certificate mode is required.");
       return;
     }
 
     if (!signingPolicy.trim()) {
-      setError("Signing policy is required.");
+      setSaveError("Signing policy is required.");
       return;
     }
 
@@ -148,14 +184,14 @@ export default function SystemSettingsPage() {
       await updateSystemSettings(request);
 
       const refreshed = (await getSystemSettings()) as SystemSettings;
-      setSettings(refreshed);
+      applySettings(refreshed);
 
-      setMessage("System settings saved successfully.");
+      setMessage("Tenant settings saved successfully.");
     } catch (err) {
       if (err instanceof Error) {
-        setError(err.message);
+        setSaveError(err.message);
       } else {
-        setError("Failed to save system settings.");
+        setSaveError("Failed to save tenant settings.");
       }
     } finally {
       setSaving(false);
@@ -164,32 +200,70 @@ export default function SystemSettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading system settings...
-        </div>
-      </div>
+      <WorkspaceState
+        kind="loading"
+        title="Loading tenant settings"
+        message="Retrieving the current organization and signing configuration before edits are enabled."
+      />
+    );
+  }
+
+  if (loadError || !settings) {
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not load tenant settings"
+        message={
+          loadError ||
+          "The current settings were not available, so editing has been disabled to avoid overwriting unknown configuration."
+        }
+        action={
+          <button
+            type="button"
+            onClick={() => void loadSettings()}
+            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
   return (
     <div>
       <PageHeader
-        eyebrow="Platform configuration"
-        title="System Settings"
+        eyebrow="Tenant configuration"
+        title="Tenant Settings"
         description="Configure organization details, ERP callback settings, certificate mode, device heartbeat behavior, and signing policy."
       />
 
-      {error && (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error}
+      {!canManageSettings && (
+        <div
+          className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-900"
+          role="note"
+        >
+          Your role has read-only access to tenant settings. Editing and saving
+          require the settings management permission.
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
+          role="alert"
+        >
+          {saveError}
         </div>
       )}
 
       {message && (
-        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">
-          <CheckCircle2 size={18} />
+        <div
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800"
+          role="status"
+          aria-live="polite"
+        >
+          <CheckCircle2 size={18} aria-hidden="true" />
           {message}
         </div>
       )}
@@ -202,53 +276,62 @@ export default function SystemSettingsPage() {
             icon={<Building2 size={22} />}
           >
             <div>
-              <FieldLabel>Company Name</FieldLabel>
+              <FieldLabel htmlFor="settings-company-name">Company Name</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <Building2 size={18} className="text-slate-400" />
+                <Building2 size={18} className="text-slate-400" aria-hidden="true" />
                 <input
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  id="settings-company-name"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={companyName}
                   onChange={(event) => setCompanyName(event.target.value)}
-                  placeholder="UGMC"
+                  placeholder="Organization name"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
 
             <div>
-              <FieldLabel>Company Logo URL</FieldLabel>
+              <FieldLabel htmlFor="settings-company-logo">Company Logo URL</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <Globe2 size={18} className="text-slate-400" />
+                <Globe2 size={18} className="text-slate-400" aria-hidden="true" />
                 <input
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  id="settings-company-logo"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={companyLogoUrl}
                   onChange={(event) => setCompanyLogoUrl(event.target.value)}
                   placeholder="https://example.com/logo.png"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
 
             <div>
-              <FieldLabel>Default Branch</FieldLabel>
+              <FieldLabel htmlFor="settings-default-branch">Default Branch</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <MapPin size={18} className="text-slate-400" />
+                <MapPin size={18} className="text-slate-400" aria-hidden="true" />
                 <input
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  id="settings-default-branch"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={defaultBranch}
                   onChange={(event) => setDefaultBranch(event.target.value)}
                   placeholder="Accra"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
 
             <div>
-              <FieldLabel>Support Email</FieldLabel>
+              <FieldLabel htmlFor="settings-support-email">Support Email</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <Mail size={18} className="text-slate-400" />
+                <Mail size={18} className="text-slate-400" aria-hidden="true" />
                 <input
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  id="settings-support-email"
+                  type="email"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={supportEmail}
                   onChange={(event) => setSupportEmail(event.target.value)}
                   placeholder="support@example.com"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
@@ -260,27 +343,31 @@ export default function SystemSettingsPage() {
             icon={<ShieldCheck size={22} />}
           >
             <div>
-              <FieldLabel>ERP Callback URL</FieldLabel>
+              <FieldLabel htmlFor="settings-erp-callback">ERP Callback URL</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <Cpu size={18} className="text-slate-400" />
+                <Cpu size={18} className="text-slate-400" aria-hidden="true" />
                 <input
-                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none"
+                  id="settings-erp-callback"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-medium focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={erpCallbackUrl}
                   onChange={(event) => setErpCallbackUrl(event.target.value)}
                   placeholder="https://erp.example.com/api/signing-callback"
+                  disabled={!canManageSettings}
                 />
               </div>
             </div>
 
             <div>
-              <FieldLabel>Certificate Mode</FieldLabel>
+              <FieldLabel htmlFor="settings-certificate-mode">Certificate Mode</FieldLabel>
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-                <KeyRound size={18} className="text-slate-400" />
+                <KeyRound size={18} className="text-slate-400" aria-hidden="true" />
 
                 <select
-                  className="w-full border-0 bg-transparent py-3 text-sm font-semibold text-slate-800 focus:shadow-none"
+                  id="settings-certificate-mode"
+                  className="w-full border-0 bg-transparent py-3 text-sm font-semibold text-slate-800 focus:shadow-none disabled:cursor-not-allowed disabled:text-slate-600"
                   value={certificateMode}
                   onChange={(event) => setCertificateMode(event.target.value)}
+                  disabled={!canManageSettings}
                 >
                   <option>Not configured</option>
                   <option>Windows Certificate Store</option>
@@ -292,12 +379,14 @@ export default function SystemSettingsPage() {
             </div>
 
             <div>
-              <FieldLabel>Signing Policy</FieldLabel>
+              <FieldLabel htmlFor="settings-signing-policy">Signing Policy</FieldLabel>
               <textarea
+                id="settings-signing-policy"
                 className={`${inputClass} h-32 resize-none leading-6`}
                 value={signingPolicy}
                 onChange={(event) => setSigningPolicy(event.target.value)}
                 placeholder="Describe the document signing policy..."
+                disabled={!canManageSettings}
               />
             </div>
 
@@ -318,64 +407,75 @@ export default function SystemSettingsPage() {
                 onChange={(event) =>
                   setAllowDeviceHeartbeat(event.target.checked)
                 }
-                className="h-5 w-5"
+                className="h-5 w-5 disabled:cursor-not-allowed"
+                disabled={!canManageSettings}
               />
             </label>
           </SectionCard>
         </div>
 
-        <div className="mt-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
+        <section className="mt-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700"
+              aria-hidden="true"
+            >
               <Settings size={20} />
             </div>
 
             <div>
-              <h3 className="text-lg font-black text-slate-950">
+              <h2 className="text-lg font-black text-slate-950">
                 Internal Notes
-              </h3>
+              </h2>
               <p className="text-sm text-slate-500">
                 Private admin notes about this deployment.
               </p>
             </div>
           </div>
 
+          <FieldLabel htmlFor="settings-internal-notes">Internal Notes</FieldLabel>
           <textarea
+            id="settings-internal-notes"
             className={`${inputClass} h-32 resize-none leading-6`}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Internal admin notes..."
+            disabled={!canManageSettings}
           />
 
-          {settings && (
-            <p className="mt-4 text-sm font-medium text-slate-500">
-              Last updated:{" "}
-              <span className="font-bold text-slate-800">
-                {formatDateTime(settings.updatedAtUtc)}
-              </span>
-            </p>
-          )}
+          <p className="mt-4 text-sm font-medium text-slate-500">
+            Last updated:{" "}
+            <span className="font-bold text-slate-800">
+              {formatDateTime(settings.updatedAtUtc)}
+            </span>
+          </p>
 
-          <div className="mt-6 flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="animate-spin" size={16} />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save size={16} />
-                  Save Settings
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+          {canManageSettings && (
+            <div className="mt-6 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                {saving ? (
+                  <>
+                    <Loader2
+                      className="animate-spin motion-reduce:animate-none"
+                      size={16}
+                      aria-hidden="true"
+                    />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} aria-hidden="true" />
+                    Save Settings
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </section>
       </form>
     </div>
   );

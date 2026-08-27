@@ -5,6 +5,7 @@ import FormDesigner, {
   type FormDefinitionPayload,
 } from "../components/forms/FormDesigner";
 import PageHeader from "../components/ui/PageHeader";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type { FormDetails } from "../types/adminTypes";
 
 export default function CreateFormVersionPage() {
@@ -66,21 +67,58 @@ export default function CreateFormVersionPage() {
   }
 
   if (loading) {
-    return <p>Loading form...</p>;
+    return (
+      <WorkspaceState
+        kind="loading"
+        title="Loading form"
+        message="Retrieving the current form before preparing its next version."
+      />
+    );
   }
 
   if (loadError) {
-    return <p className="text-red-600">{loadError}</p>;
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not prepare a new version"
+        message={loadError}
+        action={
+          <Link
+            to="/forms"
+            className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Back to Forms
+          </Link>
+        }
+      />
+    );
   }
 
   if (!form) {
-    return <p>Form not found.</p>;
+    return (
+      <WorkspaceState
+        kind="notFound"
+        title="Form not found"
+        message="The source form for this new version is not available in this tenant workspace."
+        action={
+          <Link
+            to="/forms"
+            className="inline-flex rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Back to Forms
+          </Link>
+        }
+      />
+    );
   }
 
   return (
     <div>
       <div className="mb-6">
-        <Link to={`/forms/${form.formId}`} className="text-blue-600 hover:underline">
+        <Link
+          to={`/forms/${form.formId}`}
+          className="text-blue-700 hover:underline"
+        >
           ← Back to Form Details
         </Link>
       </div>
@@ -91,12 +129,18 @@ export default function CreateFormVersionPage() {
       />
 
       {saveError && (
-        <div className="mb-4 rounded-lg bg-red-100 p-3 text-red-800">
+        <div
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
+          role="alert"
+        >
           {saveError}
         </div>
       )}
 
-      <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
+      <div
+        className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900"
+        role="note"
+      >
         This creates a new version. Old submissions will still use their old
         form version.
       </div>

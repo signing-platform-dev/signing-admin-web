@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Download,
-  Filter,
-  History,
-  Loader2,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { Download, Filter, Search, ShieldCheck } from "lucide-react";
 import { getAuditLogs } from "../api/apiClient";
 import PageHeader from "../components/ui/PageHeader";
 import PaginationControls from "../components/ui/PaginationControls";
+import WorkspaceState from "../components/ui/WorkspaceState";
 import type { AuditLogListItem } from "../types/adminTypes";
 import { exportRowsToCsv } from "../utils/exportCsv";
 import { formatDateTime, normalizeSearchText } from "../utils/formDisplay";
@@ -40,11 +34,25 @@ export default function AuditTrailPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  async function loadAuditLogs() {
+    try {
+      setLoading(true);
+      setError("");
+      const data = (await getAuditLogs()) as AuditLogListItem[];
+      setLogs(data);
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Failed to load the audit trail.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    getAuditLogs()
-      .then((data) => setLogs(data as AuditLogListItem[]))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    void loadAuditLogs();
   }, []);
 
   useEffect(() => {
@@ -102,12 +110,30 @@ export default function AuditTrailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-slate-600 shadow-xl shadow-slate-200">
-          <Loader2 className="animate-spin" size={20} />
-          Loading audit trail...
-        </div>
-      </div>
+      <WorkspaceState
+        kind="loading"
+        title="Loading audit trail"
+        message="Retrieving the tenant's administrative and security event history."
+      />
+    );
+  }
+
+  if (error) {
+    return (
+      <WorkspaceState
+        kind="error"
+        title="Could not load the audit trail"
+        message={error}
+        action={
+          <button
+            type="button"
+            onClick={() => void loadAuditLogs()}
+            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+          >
+            Try again
+          </button>
+        }
+      />
     );
   }
 
@@ -119,20 +145,16 @@ export default function AuditTrailPage() {
         description="Review important admin actions, system events, security-sensitive changes, and operational history."
         action={
           <button
+            type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800"
+            disabled={filteredLogs.length === 0}
+            className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
           >
-            <Download size={16} />
+            <Download size={16} aria-hidden="true" />
             Export CSV
           </button>
         }
       />
-
-      {error && (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error}
-        </div>
-      )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <AuditSummaryCard label="Total Events" value={logs.length} />
@@ -142,20 +164,24 @@ export default function AuditTrailPage() {
 
       <div className="mb-6 rounded-[1.75rem] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         <div className="mb-4 flex items-center gap-2">
-          <Filter size={18} className="text-blue-600" />
-          <h3 className="font-black text-slate-950">Filter audit logs</h3>
+          <Filter size={18} className="text-blue-600" aria-hidden="true" />
+          <h2 className="font-black text-slate-950">Filter audit logs</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="md:col-span-2">
-            <label className="mb-2 block text-sm font-bold text-slate-600">
+            <label
+              htmlFor="audit-search"
+              className="mb-2 block text-sm font-bold text-slate-600"
+            >
               Search Audit Logs
             </label>
 
             <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3">
-              <Search size={18} className="text-slate-400" />
+              <Search size={18} className="text-slate-400" aria-hidden="true" />
 
               <input
+                id="audit-search"
                 className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:shadow-none"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
@@ -165,11 +191,15 @@ export default function AuditTrailPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold text-slate-600">
+            <label
+              htmlFor="audit-entity-filter"
+              className="mb-2 block text-sm font-bold text-slate-600"
+            >
               Entity Type
             </label>
 
             <select
+              id="audit-entity-filter"
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm font-semibold text-slate-700"
               value={entityFilter}
               onChange={(event) => setEntityFilter(event.target.value)}
@@ -188,18 +218,16 @@ export default function AuditTrailPage() {
 
       <div className="overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/85 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         {filteredLogs.length === 0 ? (
-          <div className="p-10 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-slate-100 text-slate-500">
-              <History size={24} />
-            </div>
-
-            <h3 className="mt-4 text-lg font-black text-slate-950">
-              No audit logs found
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              No audit records matched the current filters.
-            </p>
+          <div className="p-6">
+            <WorkspaceState
+              kind="empty"
+              title="No audit logs found"
+              message={
+                logs.length === 0
+                  ? "No audit records are available for this tenant yet."
+                  : "No audit records match the current search and entity filter."
+              }
+            />
           </div>
         ) : (
           <>
@@ -238,7 +266,7 @@ export default function AuditTrailPage() {
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-                            <ShieldCheck size={18} />
+                            <ShieldCheck size={18} aria-hidden="true" />
                           </div>
 
                           <div>
