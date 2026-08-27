@@ -3,11 +3,13 @@
   --signy-muted: #454245;
   --signy-canvas: #ffffff;
   --signy-paper: #f4ede4;
+  --signy-soft: #faf8fb;
   --signy-surface: #ffffff;
   --signy-plum: #4a154b;
   --signy-plum-bright: #611f69;
+  --signy-plum-deep: #3f0e40;
   --signy-lavender: #eee7f2;
-  --signy-border: #c8c3c9;
+  --signy-border: #d8d2d9;
   --signy-border-strong: #8b858d;
   --signy-gold: #ecb22e;
   --signy-gold-soft: #f7e6b8;
@@ -19,178 +21,422 @@
   --signy-warning: #8a5a10;
   --signy-danger: #a13b32;
   --signy-focus: var(--signy-blue);
-  --signy-focus-ring: color-mix(in srgb, var(--signy-blue) 22%, transparent);
+  --signy-focus-ring: color-mix(in srgb, var(--signy-blue) 20%, transparent);
+}
+
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Helvetica Neue", Arial, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--signy-lavender) 70%, transparent), transparent 30rem),
-    linear-gradient(180deg, var(--signy-canvas) 0%, var(--signy-paper) 100%);
+  background: var(--signy-canvas);
   color: var(--signy-ink);
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--signy-gold) 50%, white);
+  background: color-mix(in srgb, var(--signy-lavender) 82%, white);
   color: var(--signy-ink);
 }
 
-/* Signy primary/action vocabulary. */
-.bg-blue-600 { background-color: var(--signy-plum) !important; }
-.hover\:bg-blue-700:hover { background-color: #3b103c !important; }
-.hover\:bg-blue-600:hover { background-color: var(--signy-plum-bright) !important; }
+/*
+ * Signy / Slack-inspired action vocabulary.
+ * Plum is the primary brand action. Blue is reserved for focus/navigation
+ * semantics rather than generic buttons.
+ */
+.bg-blue-500,
+.bg-blue-600,
+.bg-blue-700,
+.bg-blue-800 {
+  background-color: var(--signy-plum) !important;
+}
+
+.hover\:bg-blue-600:hover,
+.hover\:bg-blue-700:hover,
+.hover\:bg-blue-800:hover {
+  background-color: var(--signy-plum-bright) !important;
+}
+
 .text-blue-700,
 .text-blue-600,
-.text-blue-500 { color: var(--signy-plum-bright) !important; }
-.border-blue-600 { border-color: var(--signy-plum) !important; }
-.border-blue-500 { border-color: var(--signy-plum-bright) !important; }
-.border-blue-300,
-.border-blue-200 { border-color: color-mix(in srgb, var(--signy-plum) 30%, white) !important; }
-.bg-blue-50 { background-color: var(--signy-lavender) !important; }
-.bg-blue-100 { background-color: color-mix(in srgb, var(--signy-lavender) 82%, white) !important; }
-.ring-blue-500,
-.focus\:ring-blue-500:focus { --tw-ring-color: color-mix(in srgb, var(--signy-blue) 38%, transparent) !important; }
-.shadow-blue-200 { --tw-shadow-color: color-mix(in srgb, var(--signy-plum) 20%, transparent) !important; }
+.text-blue-500 {
+  color: var(--signy-plum-bright) !important;
+}
 
-/* Neutral surfaces mirror the public Signy site instead of cool blue-gray. */
-.bg-slate-50 { background-color: color-mix(in srgb, var(--signy-paper) 58%, white) !important; }
-.bg-slate-100 { background-color: var(--signy-lavender) !important; }
-.bg-slate-200 { background-color: color-mix(in srgb, var(--signy-border) 45%, white) !important; }
-.bg-slate-900 { background-color: var(--signy-plum) !important; }
-.bg-slate-950 { background-color: #2f0e30 !important; }
+.border-blue-600,
+.border-blue-500 {
+  border-color: var(--signy-plum) !important;
+}
+
+.border-blue-300,
+.border-blue-200 {
+  border-color: color-mix(in srgb, var(--signy-plum) 28%, white) !important;
+}
+
+.bg-blue-50,
+.bg-blue-100 {
+  background-color: var(--signy-lavender) !important;
+}
+
+.ring-blue-500,
+.focus\:ring-blue-500:focus {
+  --tw-ring-color: color-mix(in srgb, var(--signy-blue) 34%, transparent) !important;
+}
+
+.shadow-blue-200 {
+  --tw-shadow-color: color-mix(in srgb, var(--signy-plum) 15%, transparent) !important;
+}
+
+/* Warm neutral system: white content, very pale lavender/paper support areas. */
+.bg-slate-50 {
+  background-color: #faf9fa !important;
+}
+
+.bg-slate-100 {
+  background-color: #f7f4f8 !important;
+}
+
+.bg-slate-200 {
+  background-color: #ece8ed !important;
+}
+
+.bg-slate-900,
+.bg-slate-950 {
+  background-color: var(--signy-plum-deep) !important;
+}
+
+.hover\:bg-slate-800:hover {
+  background-color: var(--signy-plum) !important;
+}
+
 .text-slate-950,
 .text-slate-900,
-.text-slate-800 { color: var(--signy-ink) !important; }
-.text-slate-700,
-.text-slate-600 { color: var(--signy-muted) !important; }
-.text-slate-500 { color: #69636b !important; }
-.text-slate-400 { color: var(--signy-border-strong) !important; }
-.border-slate-100,
-.border-slate-200 { border-color: color-mix(in srgb, var(--signy-border) 65%, white) !important; }
-.border-slate-300 { border-color: var(--signy-border) !important; }
-.ring-slate-100,
-.ring-slate-200 { --tw-ring-color: color-mix(in srgb, var(--signy-border) 50%, transparent) !important; }
+.text-slate-800 {
+  color: var(--signy-ink) !important;
+}
 
-/* Preserve semantic states, but use the same semantic colors as the public site. */
+.text-slate-700,
+.text-slate-600 {
+  color: var(--signy-muted) !important;
+}
+
+.text-slate-500 {
+  color: #69636b !important;
+}
+
+.text-slate-400 {
+  color: #847d86 !important;
+}
+
+.border-slate-100,
+.border-slate-200 {
+  border-color: #e7e2e8 !important;
+}
+
+.border-slate-300 {
+  border-color: var(--signy-border) !important;
+}
+
+.ring-slate-100,
+.ring-slate-200,
+[class~="ring-slate-100/70"] {
+  --tw-ring-color: color-mix(in srgb, var(--signy-border) 38%, transparent) !important;
+}
+
+/* Keep status colors meaningful and consistent with the public Signy palette. */
 .text-emerald-700,
-.text-emerald-800 { color: var(--signy-success) !important; }
+.text-emerald-800 {
+  color: var(--signy-success) !important;
+}
+
 .bg-emerald-50,
-.bg-emerald-100 { background-color: color-mix(in srgb, var(--signy-teal) 12%, white) !important; }
-.border-emerald-200 { border-color: color-mix(in srgb, var(--signy-teal) 36%, white) !important; }
+.bg-emerald-100 {
+  background-color: color-mix(in srgb, var(--signy-teal) 11%, white) !important;
+}
+
+.border-emerald-200 {
+  border-color: color-mix(in srgb, var(--signy-teal) 34%, white) !important;
+}
 
 .text-red-700,
 .text-red-800,
-.text-red-900 { color: var(--signy-danger) !important; }
+.text-red-900 {
+  color: var(--signy-danger) !important;
+}
+
 .bg-red-50,
-.bg-red-100 { background-color: color-mix(in srgb, var(--signy-coral) 9%, white) !important; }
-.border-red-200 { border-color: color-mix(in srgb, var(--signy-coral) 30%, white) !important; }
+.bg-red-100 {
+  background-color: color-mix(in srgb, var(--signy-coral) 8%, white) !important;
+}
+
+.border-red-200 {
+  border-color: color-mix(in srgb, var(--signy-coral) 28%, white) !important;
+}
 
 .text-amber-700,
-.text-amber-800 { color: var(--signy-warning) !important; }
+.text-amber-800 {
+  color: var(--signy-warning) !important;
+}
+
 .bg-amber-50,
-.bg-amber-100 { background-color: var(--signy-gold-soft) !important; }
-.border-amber-200 { border-color: color-mix(in srgb, var(--signy-gold) 48%, white) !important; }
-
-/* Common shell/card treatment. */
-header {
-  border-color: color-mix(in srgb, var(--signy-border) 72%, white) !important;
-}
-main [class~="rounded-3xl"],
-main [class~="rounded-2xl"],
-main [class~="rounded-xl"] {
-  border-color: color-mix(in srgb, var(--signy-border) 72%, white);
+.bg-amber-100 {
+  background-color: var(--signy-gold-soft) !important;
 }
 
+.border-amber-200 {
+  border-color: color-mix(in srgb, var(--signy-gold) 44%, white) !important;
+}
+
+/* Shell: one strong plum anchor, then mostly light content like the reference. */
+.signy-shell {
+  background: #fbfafb !important;
+}
+
+.signy-sidebar {
+  background: var(--signy-plum-deep) !important;
+  border-right-color: rgba(255, 255, 255, 0.11) !important;
+}
+
+.signy-sidebar .text-slate-400,
+.signy-sidebar .text-slate-500 {
+  color: #cfc3d1 !important;
+}
+
+.signy-sidebar .text-blue-300,
+.signy-sidebar .text-blue-200 {
+  color: #f0d9f2 !important;
+}
+
+.signy-sidebar [class~="bg-white/5"] {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+.signy-sidebar [class~="hover:bg-white/10"]:hover {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+.signy-sidebar .bg-white {
+  background-color: #ffffff !important;
+}
+
+.signy-sidebar .bg-blue-500 {
+  background-color: var(--signy-plum-bright) !important;
+}
+
+.signy-header {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-bottom-color: #e7e2e8 !important;
+  box-shadow: 0 1px 0 rgba(29, 28, 29, 0.03);
+}
+
+.signy-main {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(238, 231, 242, 0.45), transparent 22rem),
+    linear-gradient(180deg, #ffffff 0%, #fbfafb 100%);
+  min-height: calc(100vh - 5rem);
+}
+
+/* White cards with restrained borders/shadows rather than glassy purple slabs. */
+.signy-main [class~="bg-white/50"],
+.signy-main [class~="bg-white/60"],
+.signy-main [class~="bg-white/70"],
+.signy-main [class~="bg-white/80"],
+.signy-main [class~="bg-white/85"],
+.signy-main [class~="bg-white/90"],
+.signy-main [class~="bg-white/95"] {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+}
+
+.signy-main [class~="border-white/70"] {
+  border-color: #e6e1e7 !important;
+}
+
+.signy-main .shadow-xl,
+.signy-main .shadow-lg,
+.signy-main .shadow-sm,
+.signy-main [class~="shadow-slate-200/70"] {
+  box-shadow: 0 8px 24px rgba(29, 28, 29, 0.07) !important;
+}
+
+.signy-main [class~="rounded-[1.75rem]"] {
+  border-radius: 18px !important;
+}
+
+.signy-main [class~="rounded-[1.5rem]"] {
+  border-radius: 16px !important;
+}
+
+.signy-main .rounded-3xl {
+  border-radius: 16px !important;
+}
+
+.signy-main .rounded-2xl {
+  border-radius: 10px !important;
+}
+
+.signy-main .rounded-xl {
+  border-radius: 8px !important;
+}
+
+/* Controls should read as clean workspace controls, not dark glass panels. */
 input,
 textarea,
 select {
   border-color: var(--signy-border) !important;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--signy-border);
+.signy-main input,
+.signy-main textarea,
+.signy-main select {
+  background-color: #ffffff !important;
+  color: var(--signy-ink) !important;
 }
 
-/* Dark mode remains available, but is Signy plum/ink rather than generic navy. */
+.signy-main input::placeholder,
+.signy-main textarea::placeholder {
+  color: #8b858d !important;
+}
+
+.signy-main thead,
+.signy-main .bg-gray-200 {
+  background-color: #faf8fb !important;
+}
+
+.signy-main tr:hover,
+.signy-main .hover\:bg-slate-50:hover,
+.signy-main .hover\:bg-slate-100:hover {
+  background-color: #f7f3f8 !important;
+}
+
+/* Strong primary CTAs use plum; secondary controls stay white. */
+.signy-main a.bg-slate-950,
+.signy-main button.bg-slate-950,
+.signy-header button.bg-slate-950 {
+  background-color: var(--signy-plum) !important;
+}
+
+.signy-main a.bg-slate-950:hover,
+.signy-main button.bg-slate-950:hover,
+.signy-header button.bg-slate-950:hover {
+  background-color: var(--signy-plum-bright) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c8c3c9;
+}
+
+/*
+ * Optional dark mode remains available, but it is no longer the default.
+ * It stays in the same plum family instead of generic navy/blue.
+ */
 html.dark {
   --signy-focus: var(--signy-cyan);
-  --signy-focus-ring: color-mix(in srgb, var(--signy-cyan) 24%, transparent);
+  --signy-focus-ring: color-mix(in srgb, var(--signy-cyan) 22%, transparent);
   background: #1d121e;
 }
 
-html.dark body {
-  background:
-    radial-gradient(circle at top left, rgba(97, 31, 105, 0.34), transparent 30rem),
-    radial-gradient(circle at bottom right, rgba(54, 197, 240, 0.08), transparent 26rem),
-    linear-gradient(180deg, #1d121e 0%, #251626 100%);
-  color: #f7f4f7;
+html.dark .signy-shell {
+  background: #1d121e !important;
 }
 
-html.dark header {
-  background-color: rgba(47, 14, 48, 0.94) !important;
-  border-color: rgba(238, 231, 242, 0.18) !important;
+html.dark .signy-sidebar {
+  background: #2b102d !important;
+}
+
+html.dark .signy-header {
+  background: rgba(39, 18, 41, 0.97) !important;
+  border-color: rgba(238, 231, 242, 0.16) !important;
+}
+
+html.dark .signy-main {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(97, 31, 105, 0.22), transparent 24rem),
+    #211422;
+  color: #fffaff;
 }
 
 html.dark .bg-white,
-html.dark [class~="bg-white/50"],
-html.dark [class~="bg-white/60"],
-html.dark [class~="bg-white/70"],
-html.dark [class~="bg-white/80"],
-html.dark [class~="bg-white/85"],
-html.dark [class~="bg-white/90"],
-html.dark [class~="bg-white/95"] {
-  background-color: rgba(55, 25, 57, 0.94) !important;
+html.dark .signy-main [class~="bg-white/50"],
+html.dark .signy-main [class~="bg-white/60"],
+html.dark .signy-main [class~="bg-white/70"],
+html.dark .signy-main [class~="bg-white/80"],
+html.dark .signy-main [class~="bg-white/85"],
+html.dark .signy-main [class~="bg-white/90"],
+html.dark .signy-main [class~="bg-white/95"] {
+  background-color: #301a32 !important;
 }
 
-html.dark .bg-slate-50 { background-color: rgba(62, 30, 64, 0.9) !important; }
-html.dark .bg-slate-100 { background-color: rgba(74, 21, 75, 0.52) !important; }
-html.dark .bg-slate-200 { background-color: rgba(97, 31, 105, 0.58) !important; }
-html.dark .bg-slate-900,
-html.dark .bg-slate-950 { background-color: #250f27 !important; }
+html.dark .bg-slate-50 {
+  background-color: #38203a !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #402343 !important;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #513055 !important;
+}
 
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800,
-html.dark .text-slate-700 { color: #fffaff !important; }
+html.dark .text-slate-700 {
+  color: #fffaff !important;
+}
+
 html.dark .text-slate-600,
-html.dark .text-slate-500 { color: #d7ccd9 !important; }
-html.dark .text-slate-400 { color: #b9aabb !important; }
+html.dark .text-slate-500 {
+  color: #d8ceda !important;
+}
+
+html.dark .text-slate-400 {
+  color: #b9aabb !important;
+}
 
 html.dark .text-blue-700,
 html.dark .text-blue-600,
-html.dark .text-blue-500,
-html.dark .text-blue-400,
-html.dark .text-blue-300 { color: #f0b7f3 !important; }
-html.dark .bg-blue-50 { background-color: rgba(97, 31, 105, 0.28) !important; }
-html.dark .bg-blue-600 { background-color: var(--signy-plum-bright) !important; }
-html.dark .hover\:bg-blue-700:hover { background-color: #7a2f82 !important; }
-html.dark .border-blue-200 { border-color: rgba(238, 231, 242, 0.28) !important; }
+html.dark .text-blue-500 {
+  color: #e8c7eb !important;
+}
+
+html.dark .bg-blue-500,
+html.dark .bg-blue-600,
+html.dark .bg-blue-700,
+html.dark .bg-blue-800 {
+  background-color: var(--signy-plum-bright) !important;
+}
 
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: rgba(43, 22, 45, 0.98) !important;
+  background-color: #28172a !important;
   color: #fffaff !important;
-  border-color: rgba(238, 231, 242, 0.24) !important;
+  border-color: rgba(238, 231, 242, 0.22) !important;
 }
 
-html.dark input:-webkit-autofill,
-html.dark textarea:-webkit-autofill,
-html.dark select:-webkit-autofill {
-  -webkit-text-fill-color: #fffaff;
-  box-shadow: 0 0 0 1000px #2b162d inset;
-}
-
-html.dark tr:hover,
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-100:hover {
-  background-color: rgba(97, 31, 105, 0.24) !important;
-}
-
+html.dark .signy-main [class~="border-white/70"],
 html.dark .border-slate-100,
 html.dark .border-slate-200,
-html.dark .border-slate-300,
-html.dark [class~="border-white/70"] {
-  border-color: rgba(238, 231, 242, 0.2) !important;
+html.dark .border-slate-300 {
+  border-color: rgba(238, 231, 242, 0.18) !important;
+}
+
+html.dark .signy-main thead,
+html.dark .signy-main .bg-gray-200 {
+  background-color: #28172a !important;
+}
+
+html.dark .signy-main tr:hover,
+html.dark .signy-main .hover\:bg-slate-50:hover,
+html.dark .signy-main .hover\:bg-slate-100:hover {
+  background-color: rgba(97, 31, 105, 0.22) !important;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
