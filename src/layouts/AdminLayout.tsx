@@ -46,6 +46,8 @@ type AuthUserView = {
   tenantSlug?: string;
 };
 
+const THEME_STORAGE_KEY = "signing-admin-theme-v2";
+
 const navItems: NavItem[] = [
   { label: "Overview", to: "/", icon: <LayoutDashboard size={18} />, permission: "dashboard.view" },
   { label: "Forms & Templates", to: "/forms", icon: <FileText size={18} />, permission: "forms.view" },
@@ -77,10 +79,10 @@ export default function AdminLayout() {
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window === "undefined") return false;
-    const savedTheme = window.localStorage.getItem("signing-admin-theme");
+    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (savedTheme === "dark") return true;
     if (savedTheme === "light") return false;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return false;
   });
 
   const authUser = user as AuthUserView | null;
@@ -114,10 +116,10 @@ export default function AdminLayout() {
     const root = document.documentElement;
     if (isDarkMode) {
       root.classList.add("dark");
-      window.localStorage.setItem("signing-admin-theme", "dark");
+      window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
     } else {
       root.classList.remove("dark");
-      window.localStorage.setItem("signing-admin-theme", "light");
+      window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     }
   }, [isDarkMode]);
 
@@ -162,12 +164,12 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors duration-300">
+    <div className="signy-shell min-h-screen bg-slate-100 text-slate-900 transition-colors duration-300">
       {mobileSidebarOpen && (
         <button type="button" aria-label="Close sidebar overlay" onClick={() => setMobileSidebarOpen(false)} className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden" />
       )}
 
-      <aside className={["fixed inset-y-0 left-0 z-50 flex w-80 flex-col border-r border-white/10 bg-slate-950 text-white shadow-2xl transition-transform duration-300", mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"].join(" ")}>
+      <aside className={["signy-sidebar fixed inset-y-0 left-0 z-50 flex w-80 flex-col border-r border-white/10 bg-slate-950 text-white shadow-2xl transition-transform duration-300", mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"].join(" ")}>
         <div className="flex h-20 items-center justify-between px-6">
           <div className="flex min-w-0 items-center gap-3">
             {renderBrandMark("h-12 w-12 shrink-0 rounded-3xl shadow-xl")}
@@ -201,7 +203,7 @@ export default function AdminLayout() {
       </aside>
 
       <div className="lg:pl-80">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl transition-colors duration-300">
+        <header className="signy-header sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl transition-colors duration-300">
           <div className="flex h-20 items-center justify-between gap-4 px-4 md:px-8">
             <div className="flex items-center gap-4">
               <button type="button" onClick={() => setMobileSidebarOpen(true)} className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm lg:hidden"><Menu size={20} /></button>
@@ -216,7 +218,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main className="px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
+        <main className="signy-main px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
   );
