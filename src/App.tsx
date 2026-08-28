@@ -19,6 +19,7 @@ import SigningAgentsPage from "./pages/SigningAgentsPage";
 import UsersPage from "./pages/UsersPage";
 import AuditTrailPage from "./pages/AuditTrailPage";
 import SystemSettingsPage from "./pages/SystemSettingsPage";
+import ErpIntegrationPage from "./pages/ErpIntegrationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="signing-jobs/:jobId" element={<RequirePermission permission="signingJobs.view"><SigningJobDetailsPage /></RequirePermission>} />
 
         <Route path="signing-agents" element={<RequirePermission permission="signingAgents.view"><SigningAgentsPage /></RequirePermission>} />
+        <Route path="integrations/erp" element={<RequirePermission permission="settings.manage"><ErpIntegrationPage /></RequirePermission>} />
         <Route path="users" element={<RequirePermission permission="users.manage"><UsersPage /></RequirePermission>} />
         <Route path="settings" element={<RequirePermission permission="settings.view"><SystemSettingsPage /></RequirePermission>} />
         <Route path="audit-trail" element={<RequirePermission permission="audit.view"><AuditTrailPage /></RequirePermission>} />
