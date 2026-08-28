@@ -105,6 +105,39 @@ export type RecentSigningJob = {
   updatedAtUtc: string;
 };
 
+export type SigningActivityPoint = {
+  date: string;
+  created: number;
+  completed: number;
+};
+
+export type QueueAgeBucket = {
+  bucket: string;
+  count: number;
+};
+
+export type TurnaroundMetrics = {
+  medianMinutes?: number | null;
+  p90Minutes?: number | null;
+  sampleSize: number;
+};
+
+export type TopFormUsage = {
+  formId: string;
+  title: string;
+  jobCount: number;
+};
+
+export type FailureTrendPoint = {
+  date: string;
+  failed: number;
+};
+
+export type FailureReasonCount = {
+  reason: string;
+  count: number;
+};
+
 export type AdminDashboardSummary = {
   totalForms: number;
   totalSubmissions: number;
@@ -113,6 +146,13 @@ export type AdminDashboardSummary = {
   inProgressSigningJobs: number;
   completedSigningJobs: number;
   failedSigningJobs: number;
+  cancelledSigningJobs: number;
+  signingActivity: SigningActivityPoint[];
+  queueAging: QueueAgeBucket[];
+  turnaround: TurnaroundMetrics;
+  topForms: TopFormUsage[];
+  failureTrend: FailureTrendPoint[];
+  failureReasons: FailureReasonCount[];
   recentSubmissions: RecentSubmission[];
   recentSigningJobs: RecentSigningJob[];
 };
