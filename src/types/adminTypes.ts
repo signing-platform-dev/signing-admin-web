@@ -203,7 +203,6 @@ export type CreateDeviceRequest = {
   deviceType: string;
   assignedBranch?: string | null;
   appVersion?: string | null;
-  lastSeenAtUtc?: string | null;
   notes?: string | null;
   isActive: boolean;
 };
