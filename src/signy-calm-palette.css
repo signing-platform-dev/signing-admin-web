@@ -1,54 +1,115 @@
 :root {
-  --signy-plum: #3c2b49;
-  --signy-plum-bright: #56406a;
-  --signy-plum-deep: #241c2b;
-  --signy-lavender: #edeaf1;
+  --signy-plum: #5e6ad2;
+  --signy-plum-bright: #7780e8;
+  --signy-plum-deep: #25262b;
+  --signy-lavender: #eef0ff;
 }
 
-/* Calm the Slack-inspired plum: keep the family, remove the red/pink bias. */
+/* Linear-like direction: graphite structure with cool blue-violet energy. */
 .signy-sidebar {
-  background: var(--signy-plum-deep) !important;
+  background: #25262b !important;
+  border-right-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .signy-sidebar .text-slate-400,
 .signy-sidebar .text-slate-500 {
-  color: #cec7d3 !important;
+  color: #b9bbc6 !important;
 }
 
 .signy-sidebar .text-blue-300,
 .signy-sidebar .text-blue-200 {
-  color: #ded7e7 !important;
+  color: #d9dcff !important;
+}
+
+.signy-sidebar [class~="bg-white/5"] {
+  background-color: rgba(255, 255, 255, 0.045) !important;
+}
+
+.signy-sidebar [class~="hover:bg-white/10"]:hover {
+  background-color: rgba(119, 128, 232, 0.16) !important;
+}
+
+.signy-sidebar .bg-blue-500 {
+  background-color: #5e6ad2 !important;
 }
 
 .signy-login-backdrop {
   background:
-    radial-gradient(circle at top left, rgba(54, 197, 240, 0.12), transparent 30rem),
-    radial-gradient(circle at bottom right, rgba(86, 64, 106, 0.58), transparent 28rem),
-    linear-gradient(135deg, #30243a 0%, #1d1c1d 100%) !important;
+    radial-gradient(circle at top left, rgba(94, 106, 210, 0.34), transparent 32rem),
+    radial-gradient(circle at bottom right, rgba(124, 133, 255, 0.18), transparent 28rem),
+    linear-gradient(135deg, #2b2c33 0%, #17181c 100%) !important;
+}
+
+.signy-main a.bg-slate-950,
+.signy-main button.bg-slate-950,
+.signy-header button.bg-slate-950,
+.bg-blue-500,
+.bg-blue-600,
+.bg-blue-700,
+.bg-blue-800 {
+  background-color: #5e6ad2 !important;
+}
+
+.signy-main a.bg-slate-950:hover,
+.signy-main button.bg-slate-950:hover,
+.signy-header button.bg-slate-950:hover,
+.hover\:bg-blue-600:hover,
+.hover\:bg-blue-700:hover,
+.hover\:bg-blue-800:hover {
+  background-color: #6f79df !important;
+}
+
+.text-blue-700,
+.text-blue-600,
+.text-blue-500 {
+  color: #5965cc !important;
+}
+
+.bg-blue-50,
+.bg-blue-100 {
+  background-color: #eef0ff !important;
+}
+
+.border-blue-600,
+.border-blue-500 {
+  border-color: #5e6ad2 !important;
+}
+
+.signy-main {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(94, 106, 210, 0.10), transparent 24rem),
+    linear-gradient(180deg, #ffffff 0%, #f7f8fb 100%) !important;
+}
+
+.signy-main tr:hover,
+.signy-main .hover\:bg-slate-50:hover,
+.signy-main .hover\:bg-slate-100:hover {
+  background-color: #f2f3fb !important;
 }
 
 html.dark {
-  background: #141418;
+  background: #111215;
 }
 
 html.dark .signy-shell {
-  background: #141418 !important;
+  background: #111215 !important;
 }
 
 html.dark .signy-sidebar {
-  background: #1f1b26 !important;
+  background: #18191d !important;
 }
 
 html.dark .signy-header {
-  background: rgba(26, 23, 31, 0.98) !important;
-  border-color: rgba(237, 234, 241, 0.14) !important;
+  background: rgba(24, 25, 29, 0.98) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .signy-main {
   background:
-    radial-gradient(circle at 100% 0%, rgba(86, 64, 106, 0.12), transparent 24rem),
-    #17161b !important;
-  color: #f7f6f8;
+    radial-gradient(circle at 100% 0%, rgba(94, 106, 210, 0.16), transparent 26rem),
+    radial-gradient(circle at 0% 100%, rgba(119, 128, 232, 0.06), transparent 24rem),
+    #131419 !important;
+  color: #f7f7fa;
 }
 
 html.dark .bg-white,
@@ -59,69 +120,76 @@ html.dark .signy-main [class~="bg-white/80"],
 html.dark .signy-main [class~="bg-white/85"],
 html.dark .signy-main [class~="bg-white/90"],
 html.dark .signy-main [class~="bg-white/95"] {
-  background-color: #211f26 !important;
+  background-color: #1c1d22 !important;
 }
 
 html.dark .bg-slate-50 {
-  background-color: #25222b !important;
+  background-color: #202127 !important;
 }
 
 html.dark .bg-slate-100 {
-  background-color: #2b2731 !important;
+  background-color: #25262d !important;
 }
 
 html.dark .bg-slate-200 {
-  background-color: #37323d !important;
+  background-color: #30323a !important;
 }
 
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800,
 html.dark .text-slate-700 {
-  color: #f7f6f8 !important;
+  color: #f7f7fa !important;
 }
 
 html.dark .text-slate-600,
 html.dark .text-slate-500 {
-  color: #cbc6ce !important;
+  color: #c5c7d0 !important;
 }
 
 html.dark .text-slate-400 {
-  color: #aaa2ad !important;
+  color: #9b9eaa !important;
 }
 
 html.dark .text-blue-700,
 html.dark .text-blue-600,
 html.dark .text-blue-500 {
-  color: #cbbbd8 !important;
+  color: #aeb5ff !important;
+}
+
+html.dark .bg-blue-500,
+html.dark .bg-blue-600,
+html.dark .bg-blue-700,
+html.dark .bg-blue-800 {
+  background-color: #5e6ad2 !important;
 }
 
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: #1e1b23 !important;
-  color: #f7f6f8 !important;
-  border-color: rgba(237, 234, 241, 0.16) !important;
+  background-color: #18191e !important;
+  color: #f7f7fa !important;
+  border-color: rgba(174, 181, 255, 0.20) !important;
 }
 
 html.dark .signy-main [class~="border-white/70"],
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-300 {
-  border-color: rgba(237, 234, 241, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 html.dark .signy-main thead,
 html.dark .signy-main .bg-gray-200 {
-  background-color: #1e1b23 !important;
+  background-color: #191a1f !important;
 }
 
 html.dark .signy-main tr:hover,
 html.dark .signy-main .hover\:bg-slate-50:hover,
 html.dark .signy-main .hover\:bg-slate-100:hover {
-  background-color: rgba(86, 64, 106, 0.16) !important;
+  background-color: rgba(94, 106, 210, 0.14) !important;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #5a535f;
+  background: #484b59;
 }
