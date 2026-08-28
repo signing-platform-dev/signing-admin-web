@@ -11,15 +11,17 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
-import loginHeroBank from "../assets/login-hero-bank.webp";
-import loginHeroDelivery from "../assets/login-hero-delivery.webp";
-import loginHeroHealthcare from "../assets/login-hero-healthcare.webp";
-import loginHeroMain from "../assets/login-hero-main.webp";
+import {
+  loginHeroBank,
+  loginHeroDelivery,
+  loginHeroHealthcare,
+  loginHeroLegal,
+} from "../assets/login-carousel-v2";
 
 const HERO_SLIDES = [
   {
-    src: loginHeroMain,
-    alt: "Customer completing a digital signature on a tablet with professional assistance",
+    src: loginHeroLegal,
+    alt: "Client reviewing and signing a digital agreement with professional assistance",
   },
   {
     src: loginHeroBank,
