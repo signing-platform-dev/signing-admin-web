@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   Building2,
@@ -11,7 +11,29 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
-import loginHeroPhoto from "../assets/login-hero-photo";
+import loginHeroBank from "../assets/login-hero-bank.webp";
+import loginHeroDelivery from "../assets/login-hero-delivery.webp";
+import loginHeroHealthcare from "../assets/login-hero-healthcare.webp";
+import loginHeroMain from "../assets/login-hero-main.webp";
+
+const HERO_SLIDES = [
+  {
+    src: loginHeroMain,
+    alt: "Customer completing a digital signature on a tablet with professional assistance",
+  },
+  {
+    src: loginHeroBank,
+    alt: "Customer signing digitally at a professional service desk",
+  },
+  {
+    src: loginHeroHealthcare,
+    alt: "Patient completing a digital signature with healthcare staff assistance",
+  },
+  {
+    src: loginHeroDelivery,
+    alt: "Customer completing a delivery signature on a tablet",
+  },
+] as const;
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -24,8 +46,27 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [heroIndex, setHeroIndex] = useState(0);
 
   const fromPath = location.state?.from?.pathname ?? "/";
+
+  useEffect(() => {
+    HERO_SLIDES.forEach(({ src }) => {
+      const image = new Image();
+      image.src = src;
+    });
+  }, []);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reducedMotion.matches) return;
+
+    const timer = window.setInterval(() => {
+      setHeroIndex((current) => (current + 1) % HERO_SLIDES.length);
+    }, 7000);
+
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,11 +95,18 @@ export default function LoginPage() {
       <div className="relative grid min-h-screen grid-cols-1 lg:grid-cols-2">
         <div className="hidden min-h-screen p-6 lg:block xl:p-8">
           <div className="relative h-full min-h-[calc(100vh-3rem)] overflow-hidden rounded-[2rem] border border-white/10 bg-black shadow-2xl shadow-black/30 xl:min-h-[calc(100vh-4rem)]">
-            <img
-              src={loginHeroPhoto}
-              alt="Customer completing a digital signature on a tablet with professional assistance"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            {HERO_SLIDES.map((slide, index) => (
+              <img
+                key={slide.src}
+                src={slide.src}
+                alt={index === heroIndex ? slide.alt : ""}
+                aria-hidden={index !== heroIndex}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ${
+                  index === heroIndex ? "opacity-100" : "opacity-0"
+                }`}
+                decoding="async"
+              />
+            ))}
             <div
               className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/5"
               aria-hidden="true"
