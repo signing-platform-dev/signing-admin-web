@@ -5,6 +5,7 @@ import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import "./index.css";
 import "./signy-theme.css";
+import "./signy-calm-palette.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
