@@ -1,19 +1,19 @@
 :root {
   --signy-plum: #5e6ad2;
   --signy-plum-bright: #7780e8;
-  --signy-plum-deep: #25262b;
+  --signy-plum-deep: #000000;
   --signy-lavender: #eef0ff;
 }
 
-/* Linear-like direction: graphite structure with cool blue-violet energy. */
+/* Keep the Linear-like blue-violet accent, but make structure neutral and ChatGPT-like. */
 .signy-sidebar {
-  background: #25262b !important;
-  border-right-color: rgba(255, 255, 255, 0.08) !important;
+  background: #000000 !important;
+  border-right-color: #1a1a1a !important;
 }
 
 .signy-sidebar .text-slate-400,
 .signy-sidebar .text-slate-500 {
-  color: #b9bbc6 !important;
+  color: #b4b4b4 !important;
 }
 
 .signy-sidebar .text-blue-300,
@@ -22,11 +22,11 @@
 }
 
 .signy-sidebar [class~="bg-white/5"] {
-  background-color: rgba(255, 255, 255, 0.045) !important;
+  background-color: #1a1a1a !important;
 }
 
 .signy-sidebar [class~="hover:bg-white/10"]:hover {
-  background-color: rgba(119, 128, 232, 0.16) !important;
+  background-color: #1a1a1a !important;
 }
 
 .signy-sidebar .bg-blue-500 {
@@ -35,9 +35,8 @@
 
 .signy-login-backdrop {
   background:
-    radial-gradient(circle at top left, rgba(94, 106, 210, 0.34), transparent 32rem),
-    radial-gradient(circle at bottom right, rgba(124, 133, 255, 0.18), transparent 28rem),
-    linear-gradient(135deg, #2b2c33 0%, #17181c 100%) !important;
+    radial-gradient(circle at top left, rgba(94, 106, 210, 0.20), transparent 30rem),
+    linear-gradient(135deg, #111111 0%, #000000 100%) !important;
 }
 
 .signy-main a.bg-slate-950,
@@ -75,9 +74,10 @@
   border-color: #5e6ad2 !important;
 }
 
+/* Light mode keeps the clean Linear-like workspace, with a black sidebar. */
 .signy-main {
   background:
-    radial-gradient(circle at 100% 0%, rgba(94, 106, 210, 0.10), transparent 24rem),
+    radial-gradient(circle at 100% 0%, rgba(94, 106, 210, 0.08), transparent 24rem),
     linear-gradient(180deg, #ffffff 0%, #f7f8fb 100%) !important;
 }
 
@@ -87,29 +87,28 @@
   background-color: #f2f3fb !important;
 }
 
+/* ChatGPT-like neutral dark mode: black canvas, dark-gray controls, no purple wash. */
 html.dark {
-  background: #111215;
+  background: #000000;
 }
 
 html.dark .signy-shell {
-  background: #111215 !important;
+  background: #000000 !important;
 }
 
 html.dark .signy-sidebar {
-  background: #18191d !important;
+  background: #000000 !important;
+  border-right-color: #1a1a1a !important;
 }
 
 html.dark .signy-header {
-  background: rgba(24, 25, 29, 0.98) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: rgba(0, 0, 0, 0.98) !important;
+  border-color: #1f1f1f !important;
 }
 
 html.dark .signy-main {
-  background:
-    radial-gradient(circle at 100% 0%, rgba(94, 106, 210, 0.16), transparent 26rem),
-    radial-gradient(circle at 0% 100%, rgba(119, 128, 232, 0.06), transparent 24rem),
-    #131419 !important;
-  color: #f7f7fa;
+  background: #000000 !important;
+  color: #f5f5f5;
 }
 
 html.dark .bg-white,
@@ -120,35 +119,35 @@ html.dark .signy-main [class~="bg-white/80"],
 html.dark .signy-main [class~="bg-white/85"],
 html.dark .signy-main [class~="bg-white/90"],
 html.dark .signy-main [class~="bg-white/95"] {
-  background-color: #1c1d22 !important;
+  background-color: #1a1a1a !important;
 }
 
 html.dark .bg-slate-50 {
-  background-color: #202127 !important;
+  background-color: #171717 !important;
 }
 
 html.dark .bg-slate-100 {
-  background-color: #25262d !important;
+  background-color: #212121 !important;
 }
 
 html.dark .bg-slate-200 {
-  background-color: #30323a !important;
+  background-color: #2a2a2a !important;
 }
 
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800,
 html.dark .text-slate-700 {
-  color: #f7f7fa !important;
+  color: #f5f5f5 !important;
 }
 
 html.dark .text-slate-600,
 html.dark .text-slate-500 {
-  color: #c5c7d0 !important;
+  color: #b4b4b4 !important;
 }
 
 html.dark .text-slate-400 {
-  color: #9b9eaa !important;
+  color: #8e8e8e !important;
 }
 
 html.dark .text-blue-700,
@@ -167,29 +166,34 @@ html.dark .bg-blue-800 {
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: #18191e !important;
-  color: #f7f7fa !important;
-  border-color: rgba(174, 181, 255, 0.20) !important;
+  background-color: #212121 !important;
+  color: #f5f5f5 !important;
+  border-color: #333333 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #8e8e8e !important;
 }
 
 html.dark .signy-main [class~="border-white/70"],
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-300 {
-  border-color: rgba(255, 255, 255, 0.10) !important;
+  border-color: #2a2a2a !important;
 }
 
 html.dark .signy-main thead,
 html.dark .signy-main .bg-gray-200 {
-  background-color: #191a1f !important;
+  background-color: #171717 !important;
 }
 
 html.dark .signy-main tr:hover,
 html.dark .signy-main .hover\:bg-slate-50:hover,
 html.dark .signy-main .hover\:bg-slate-100:hover {
-  background-color: rgba(94, 106, 210, 0.14) !important;
+  background-color: #1f1f1f !important;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #484b59;
+  background: #424242;
 }
