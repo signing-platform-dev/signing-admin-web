@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  PlugZap,
   Settings,
   ShieldCheck,
   Sun,
@@ -28,7 +29,8 @@ type AdminPermission =
   | "signingAgents.view"
   | "users.manage"
   | "audit.view"
-  | "settings.view";
+  | "settings.view"
+  | "settings.manage";
 
 type NavItem = {
   label: string;
@@ -53,6 +55,7 @@ const navItems: NavItem[] = [
   { label: "Documents & Records", to: "/submissions", icon: <ClipboardList size={18} />, permission: "submissions.view" },
   { label: "Signing Requests", to: "/signing-jobs", icon: <Workflow size={18} />, permission: "signingJobs.view" },
   { label: "Signing Desks", to: "/signing-agents", icon: <ServerCog size={18} />, permission: "signingAgents.view" },
+  { label: "ERP Integration", to: "/integrations/erp", icon: <PlugZap size={18} />, permission: "settings.manage" },
   { label: "Users & Roles", to: "/users", icon: <UsersRound size={18} />, permission: "users.manage" },
   { label: "Audit & Reports", to: "/audit-trail", icon: <History size={18} />, permission: "audit.view" },
   { label: "Tenant Settings", to: "/settings", icon: <Settings size={18} />, permission: "settings.view" },
@@ -64,6 +67,7 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith("/submissions")) return "Documents & Records";
   if (pathname.startsWith("/signing-jobs")) return "Signing Requests";
   if (pathname.startsWith("/signing-agents")) return "Signing Desks";
+  if (pathname.startsWith("/integrations/erp")) return "ERP Integration";
   if (pathname.startsWith("/users")) return "Users & Roles";
   if (pathname.startsWith("/audit-trail")) return "Audit & Reports";
   if (pathname.startsWith("/settings")) return "Tenant Settings";
