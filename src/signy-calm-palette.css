@@ -1,0 +1,127 @@
+:root {
+  --signy-plum: #3c2b49;
+  --signy-plum-bright: #56406a;
+  --signy-plum-deep: #241c2b;
+  --signy-lavender: #edeaf1;
+}
+
+/* Calm the Slack-inspired plum: keep the family, remove the red/pink bias. */
+.signy-sidebar {
+  background: var(--signy-plum-deep) !important;
+}
+
+.signy-sidebar .text-slate-400,
+.signy-sidebar .text-slate-500 {
+  color: #cec7d3 !important;
+}
+
+.signy-sidebar .text-blue-300,
+.signy-sidebar .text-blue-200 {
+  color: #ded7e7 !important;
+}
+
+.signy-login-backdrop {
+  background:
+    radial-gradient(circle at top left, rgba(54, 197, 240, 0.12), transparent 30rem),
+    radial-gradient(circle at bottom right, rgba(86, 64, 106, 0.58), transparent 28rem),
+    linear-gradient(135deg, #30243a 0%, #1d1c1d 100%) !important;
+}
+
+html.dark {
+  background: #141418;
+}
+
+html.dark .signy-shell {
+  background: #141418 !important;
+}
+
+html.dark .signy-sidebar {
+  background: #1f1b26 !important;
+}
+
+html.dark .signy-header {
+  background: rgba(26, 23, 31, 0.98) !important;
+  border-color: rgba(237, 234, 241, 0.14) !important;
+}
+
+html.dark .signy-main {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(86, 64, 106, 0.12), transparent 24rem),
+    #17161b !important;
+  color: #f7f6f8;
+}
+
+html.dark .bg-white,
+html.dark .signy-main [class~="bg-white/50"],
+html.dark .signy-main [class~="bg-white/60"],
+html.dark .signy-main [class~="bg-white/70"],
+html.dark .signy-main [class~="bg-white/80"],
+html.dark .signy-main [class~="bg-white/85"],
+html.dark .signy-main [class~="bg-white/90"],
+html.dark .signy-main [class~="bg-white/95"] {
+  background-color: #211f26 !important;
+}
+
+html.dark .bg-slate-50 {
+  background-color: #25222b !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #2b2731 !important;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #37323d !important;
+}
+
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+  color: #f7f6f8 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #cbc6ce !important;
+}
+
+html.dark .text-slate-400 {
+  color: #aaa2ad !important;
+}
+
+html.dark .text-blue-700,
+html.dark .text-blue-600,
+html.dark .text-blue-500 {
+  color: #cbbbd8 !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #1e1b23 !important;
+  color: #f7f6f8 !important;
+  border-color: rgba(237, 234, 241, 0.16) !important;
+}
+
+html.dark .signy-main [class~="border-white/70"],
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: rgba(237, 234, 241, 0.14) !important;
+}
+
+html.dark .signy-main thead,
+html.dark .signy-main .bg-gray-200 {
+  background-color: #1e1b23 !important;
+}
+
+html.dark .signy-main tr:hover,
+html.dark .signy-main .hover\:bg-slate-50:hover,
+html.dark .signy-main .hover\:bg-slate-100:hover {
+  background-color: rgba(86, 64, 106, 0.16) !important;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #5a535f;
+}
