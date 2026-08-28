@@ -2,43 +2,16 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   Building2,
-  ClipboardList,
   Eye,
   EyeOff,
-  FileText,
   Loader2,
   LockKeyhole,
   ShieldCheck,
   User,
-  Workflow,
 } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
-
-function FeatureItem({
-  icon,
-  title,
-  text,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-blue-200"
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
-      <div>
-        <p className="font-bold text-white">{title}</p>
-        <p className="mt-1 text-sm leading-6 text-slate-400">{text}</p>
-      </div>
-    </div>
-  );
-}
+import loginHeroPhoto from "../assets/login-hero-photo";
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -79,64 +52,53 @@ export default function LoginPage() {
       />
 
       <div className="relative grid min-h-screen grid-cols-1 lg:grid-cols-2">
-        <div className="hidden flex-col justify-between p-10 lg:flex xl:p-14">
-          <div>
-            <div className="flex items-center gap-3">
-              <div
-                className="flex h-13 w-13 items-center justify-center rounded-3xl bg-white text-xl font-black text-slate-950 shadow-2xl"
-                aria-hidden="true"
-              >
-                S
+        <div className="hidden min-h-screen p-6 lg:block xl:p-8">
+          <div className="relative h-full min-h-[calc(100vh-3rem)] overflow-hidden rounded-[2rem] border border-white/10 bg-black shadow-2xl shadow-black/30 xl:min-h-[calc(100vh-4rem)]">
+            <img
+              src={loginHeroPhoto}
+              alt="Customer completing a digital signature on a tablet with professional assistance"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/5"
+              aria-hidden="true"
+            />
+            <div
+              className="absolute inset-0 bg-[linear-gradient(135deg,rgba(94,106,210,0.12),transparent_45%)]"
+              aria-hidden="true"
+            />
+
+            <div className="relative flex h-full min-h-[calc(100vh-3rem)] flex-col justify-between p-8 xl:min-h-[calc(100vh-4rem)] xl:p-10">
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/70 text-xl font-black text-white ring-1 ring-white/15 backdrop-blur-md"
+                  aria-hidden="true"
+                >
+                  S
+                </div>
+                <div>
+                  <h1 className="text-xl font-black tracking-tight text-white">
+                    Signing Admin
+                  </h1>
+                  <p className="text-sm font-medium text-white/65">
+                    Tenant Operations Portal
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-xl font-black tracking-tight text-white">
-                  Signing Admin
-                </h1>
-                <p className="text-sm font-medium text-slate-400">
-                  Tenant Operations Portal
+
+              <div className="max-w-xl">
+                <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-4 py-2 text-sm font-bold text-white/90 backdrop-blur-md">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  Secure digital signing
+                </p>
+                <h2 className="max-w-lg text-4xl font-black tracking-tight text-white xl:text-5xl">
+                  Sign with confidence. Work without paper.
+                </h2>
+                <p className="mt-4 max-w-md text-base leading-7 text-white/70">
+                  A secure workspace for digital signing, records, and approvals.
                 </p>
               </div>
             </div>
-
-            <div className="mt-20 max-w-xl">
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-blue-200">
-                <ShieldCheck size={16} aria-hidden="true" />
-                Signing operations workspace
-              </p>
-
-              <h2 className="text-4xl font-black tracking-tight text-white xl:text-5xl">
-                <span className="block">Signing operations.</span>
-                <span className="block text-blue-200">One workspace.</span>
-              </h2>
-
-              <p className="mt-6 max-w-lg text-base leading-8 text-slate-400">
-                Manage forms, signing requests, submitted records, signing desks,
-                users, and audit activity from the tenant workspace.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid max-w-2xl grid-cols-1 gap-6 xl:grid-cols-2">
-            <FeatureItem
-              icon={<FileText size={20} />}
-              title="Forms & Templates"
-              text="Create and manage reusable form definitions for Android tablet workflows."
-            />
-            <FeatureItem
-              icon={<Workflow size={20} />}
-              title="Signing Requests"
-              text="Review signing work dispatched through the platform."
-            />
-            <FeatureItem
-              icon={<ClipboardList size={20} />}
-              title="Documents & Records"
-              text="Review captured form records and generated PDF output."
-            />
-            <FeatureItem
-              icon={<ShieldCheck size={20} />}
-              title="Access Control"
-              text="Manage portal users and review administrative audit activity."
-            />
           </div>
         </div>
 
