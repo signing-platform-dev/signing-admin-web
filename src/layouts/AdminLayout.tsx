@@ -10,7 +10,6 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
   ServerCog,
   UsersRound,
@@ -181,12 +180,7 @@ export default function AdminLayout() {
           <button type="button" onClick={() => setMobileSidebarOpen(false)} className="rounded-2xl p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"><X size={20} /></button>
         </div>
 
-        <div className="mx-6 mb-6 rounded-3xl border border-white/10 bg-white/5 p-4">
-          <div className="mb-3 flex items-center gap-2 text-blue-200"><Sparkles size={17} /><p className="text-xs font-black uppercase tracking-[0.18em]">Live Workspace</p></div>
-          <p className="text-sm leading-6 text-slate-400">Signing requests, records, templates, users, desks, and audit activity for {tenantName}.</p>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 pb-6">{renderNav()}</div>
+        <div className="flex-1 overflow-y-auto px-4 pb-6 pt-4">{renderNav()}</div>
 
         <div className="border-t border-white/10 p-5">
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
