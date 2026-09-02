@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import type { FieldType, FormField } from "../../types/adminTypes";
 
 export type FormDefinitionPayload = {
@@ -24,6 +24,7 @@ type FormDesignerProps = {
 
   lockFormId?: boolean;
   lockVersion?: boolean;
+  allowJsonImport?: boolean;
 
   submitLabel: string;
   onSubmit: (payload: FormDefinitionPayload) => Promise<void>;
@@ -58,17 +59,96 @@ function toDesignerField(field: FormField): DesignerField {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseImportedForm(value: unknown): FormDefinitionPayload {
+  if (!isRecord(value)) {
+    throw new Error("The JSON file must contain a form object.");
+  }
+
+  const { formId, title, version, fields } = value;
+
+  if (typeof formId !== "string" || !formId.trim()) {
+    throw new Error("The imported JSON needs a valid formId.");
+  }
+
+  if (typeof title !== "string" || !title.trim()) {
+    throw new Error("The imported JSON needs a valid title.");
+  }
+
+  if (typeof version !== "number" || !Number.isFinite(version) || version < 1) {
+    throw new Error("The imported JSON needs a version of 1 or higher.");
+  }
+
+  if (!Array.isArray(fields) || fields.length === 0) {
+    throw new Error("The imported JSON needs at least one field.");
+  }
+
+  const importedFields: FormField[] = fields.map((field, index) => {
+    if (!isRecord(field)) {
+      throw new Error(`Field ${index + 1} is not a valid field object.`);
+    }
+
+    const { id, label, type, required, options } = field;
+
+    if (typeof id !== "string") {
+      throw new Error(`Field ${index + 1} needs a valid id.`);
+    }
+
+    if (typeof label !== "string") {
+      throw new Error(`Field ${index + 1} needs a valid label.`);
+    }
+
+    if (typeof type !== "string" || !fieldTypes.includes(type as FieldType)) {
+      throw new Error(
+        `Field ${index + 1} has an unsupported type. Supported types: ${fieldTypes.join(
+          ", ",
+        )}.`,
+      );
+    }
+
+    if (typeof required !== "boolean") {
+      throw new Error(`Field ${index + 1} needs required to be true or false.`);
+    }
+
+    if (
+      options !== undefined &&
+      (!Array.isArray(options) ||
+        options.some((option) => typeof option !== "string"))
+    ) {
+      throw new Error(`Field ${index + 1} has invalid options.`);
+    }
+
+    return {
+      id,
+      label,
+      type: type as FieldType,
+      required,
+      options: type === "select" ? ((options as string[] | undefined) ?? []) : [],
+    };
+  });
+
+  return {
+    formId,
+    title,
+    version,
+    fields: importedFields,
+  };
+}
+
 function FieldPreview({ field }: { field: DesignerField }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-3">
         <label className="font-semibold text-slate-800">
           {field.label || "Untitled field"}
 
           {field.required && <span className="ml-1 text-red-600">*</span>}
         </label>
 
-        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
           {field.type}
         </span>
       </div>
@@ -134,6 +214,7 @@ export default function FormDesigner({
   initialFields = [],
   lockFormId = false,
   lockVersion = false,
+  allowJsonImport = false,
   submitLabel,
   onSubmit,
 }: FormDesignerProps) {
@@ -149,6 +230,7 @@ export default function FormDesigner({
 
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
 
   const previewFields = useMemo(() => fields, [fields]);
 
@@ -259,6 +341,42 @@ export default function FormDesigner({
     );
   }
 
+  async function handleJsonImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    setErrors([]);
+    setImportNotice("");
+
+    try {
+      const rawJson = await file.text();
+      const importedForm = parseImportedForm(JSON.parse(rawJson) as unknown);
+
+      if (!lockFormId) {
+        setFormId(importedForm.formId);
+      }
+
+      setTitle(importedForm.title);
+
+      if (!lockVersion) {
+        setVersion(importedForm.version);
+      }
+
+      setFields(importedForm.fields.map(toDesignerField));
+      setImportNotice(`Imported ${file.name}. You can edit the form before saving.`);
+    } catch (error) {
+      setErrors([
+        error instanceof Error
+          ? error.message
+          : "The selected file could not be imported.",
+      ]);
+    }
+  }
+
   function validateForm(): string[] {
     const validationErrors: string[] = [];
 
@@ -362,8 +480,15 @@ export default function FormDesigner({
     }
   }
 
+  const generatedJson = {
+    formId,
+    title,
+    version,
+    fields,
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
       <div className="space-y-6">
         {errors.length > 0 && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
@@ -378,7 +503,35 @@ export default function FormDesigner({
         )}
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold">Form Details</h3>
+          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h3 className="text-lg font-bold">Form Details</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Set the form identity, then build or import its fields.
+              </p>
+            </div>
+
+            {allowJsonImport && (
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                Import JSON
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  className="sr-only"
+                  onChange={handleJsonImport}
+                />
+              </label>
+            )}
+          </div>
+
+          {importNotice && (
+            <div
+              className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+              role="status"
+            >
+              {importNotice}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
@@ -416,12 +569,18 @@ export default function FormDesigner({
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-bold">Fields</h3>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold">Fields</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Add only the fields the signer needs to complete.
+              </p>
+            </div>
 
             <button
+              type="button"
               onClick={addField}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              className="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
             >
               Add Field
             </button>
@@ -438,6 +597,7 @@ export default function FormDesigner({
 
                   <div className="flex flex-wrap gap-2">
                     <button
+                      type="button"
                       onClick={() => moveFieldUp(fieldIndex)}
                       disabled={fieldIndex === 0}
                       className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40"
@@ -446,6 +606,7 @@ export default function FormDesigner({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => moveFieldDown(fieldIndex)}
                       disabled={fieldIndex === fields.length - 1}
                       className="rounded-lg border border-slate-300 px-3 py-1 text-sm disabled:opacity-40"
@@ -454,6 +615,7 @@ export default function FormDesigner({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => duplicateField(fieldIndex)}
                       className="rounded-lg border border-slate-300 px-3 py-1 text-sm"
                     >
@@ -461,6 +623,7 @@ export default function FormDesigner({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => removeField(fieldIndex)}
                       disabled={fields.length === 1}
                       className="rounded-lg border border-red-300 px-3 py-1 text-sm text-red-700 disabled:opacity-40"
@@ -541,6 +704,7 @@ export default function FormDesigner({
                       <p className="font-semibold">Dropdown Options</p>
 
                       <button
+                        type="button"
                         onClick={() => addOption(fieldIndex)}
                         className="rounded-lg bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
                       >
@@ -573,6 +737,7 @@ export default function FormDesigner({
                             />
 
                             <button
+                              type="button"
                               onClick={() =>
                                 removeOption(fieldIndex, optionIndex)
                               }
@@ -591,6 +756,7 @@ export default function FormDesigner({
           </div>
 
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={submitting}
             className="mt-6 rounded-lg bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
@@ -600,9 +766,20 @@ export default function FormDesigner({
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4 xl:sticky xl:top-6 xl:self-start">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold">Live Field Preview</h3>
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold">Live Form Preview</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                This is how the form fields will read to the signer.
+              </p>
+            </div>
+
+            <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              {previewFields.length} {previewFields.length === 1 ? "field" : "fields"}
+            </span>
+          </div>
 
           <div className="space-y-4">
             {previewFields.map((field, index) => (
@@ -611,22 +788,21 @@ export default function FormDesigner({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold">JSON Preview</h3>
+        <details className="group rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-700">
+            <span>Generated JSON</span>
+            <span className="text-xs font-medium text-slate-500 group-open:hidden">
+              View
+            </span>
+            <span className="hidden text-xs font-medium text-slate-500 group-open:inline">
+              Hide
+            </span>
+          </summary>
 
-          <pre className="max-h-[500px] overflow-auto rounded-lg bg-slate-900 p-4 text-sm text-slate-100">
-            {JSON.stringify(
-              {
-                formId,
-                title,
-                version,
-                fields,
-              },
-              null,
-              2,
-            )}
+          <pre className="mt-4 max-h-[360px] overflow-auto rounded-lg bg-slate-900 p-4 text-sm text-slate-100">
+            {JSON.stringify(generatedJson, null, 2)}
           </pre>
-        </div>
+        </details>
       </div>
     </div>
   );
