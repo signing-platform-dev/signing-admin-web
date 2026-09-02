@@ -80,6 +80,7 @@ export default function SigningJobDetailsPage() {
   const [error, setError] = useState("");
   const [conflictNotice, setConflictNotice] = useState("");
   const [failureReason, setFailureReason] = useState("");
+  const [showFailureForm, setShowFailureForm] = useState(false);
 
   const canManageSigningJobs = hasPermission("signingJobs.manage");
 
@@ -100,6 +101,7 @@ export default function SigningJobDetailsPage() {
       setConflictNotice("");
       setJob(await fetchJobDetails());
       setFailureReason("");
+      setShowFailureForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load signing job.");
     } finally {
@@ -117,6 +119,7 @@ export default function SigningJobDetailsPage() {
       const authoritativeJob = await fetchJobDetails();
       setJob(authoritativeJob);
       setFailureReason("");
+      setShowFailureForm(false);
       setConflictNotice(`The server rejected this update because the job changed or is immutable. The authoritative record has been refreshed. ${message}`);
     } catch (refreshError) {
       setError(refreshError instanceof Error
@@ -243,6 +246,7 @@ export default function SigningJobDetailsPage() {
           <button type="button" onClick={loadJob} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={16} />Refresh</button>
           {canMarkInProgress && <button type="button" onClick={() => changeStatus("InProgress")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"><Clock3 size={16} />Mark In Progress</button>}
           {canCancel && <button type="button" onClick={() => changeStatus("Cancelled")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"><XCircle size={16} />Cancel Request</button>}
+          {canMarkFailed && <button type="button" onClick={() => { setShowFailureForm((current) => !current); setFailureReason(""); }} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-300 bg-white px-4 py-3 text-sm font-bold text-red-700 shadow-sm transition hover:bg-red-50 disabled:opacity-50"><XCircle size={16} />{showFailureForm ? "Close Failure Action" : "Mark Failed"}</button>}
           {canViewPdf && <>
             <button type="button" onClick={openSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"><Eye size={16} />View Signed PDF</button>
             <button type="button" onClick={downloadSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><Download size={16} />Download PDF</button>
@@ -256,13 +260,18 @@ export default function SigningJobDetailsPage() {
           </div>
         )}
 
-        {canMarkFailed && (
-          <div className="mt-5 rounded-3xl border border-red-200 bg-red-50 p-5">
-            <label htmlFor="failure-reason" className="block text-sm font-black text-red-950">Failure reason</label>
-            <p className="mt-1 text-sm leading-6 text-red-800">A non-empty reason is required. Failed is terminal and cannot be changed later.</p>
-            <div className="mt-3 flex flex-col gap-3 md:flex-row">
-              <textarea id="failure-reason" value={failureReason} onChange={(event) => setFailureReason(event.target.value)} disabled={updating} maxLength={1000} rows={3} className="min-h-24 flex-1 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-red-200 transition focus:ring-4 disabled:opacity-50" placeholder="Record the verified reason for failure" />
-              <button type="button" onClick={() => changeStatus("Failed")} disabled={updating || !failureReason.trim()} className="inline-flex items-center justify-center gap-2 self-stretch rounded-2xl bg-red-700 px-5 py-3 text-sm font-black text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 md:self-end"><XCircle size={16} />Mark Failed</button>
+        {canMarkFailed && showFailureForm && (
+          <div className="mt-5 rounded-3xl border border-slate-300 bg-slate-50 p-5">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 shrink-0 text-red-700" size={20} />
+              <div>
+                <label htmlFor="failure-reason" className="block text-sm font-black text-slate-950">Mark this request as failed</label>
+                <p className="mt-1 text-sm leading-6 text-slate-700">Enter the verified reason only if this request has actually failed. This action is terminal and cannot be undone.</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-col gap-3 md:flex-row">
+              <textarea id="failure-reason" value={failureReason} onChange={(event) => setFailureReason(event.target.value)} disabled={updating} maxLength={1000} rows={3} className="min-h-24 flex-1 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-red-200 transition focus:border-red-400 focus:ring-4 disabled:opacity-50" placeholder="Record the verified reason for failure" />
+              <button type="button" onClick={() => changeStatus("Failed")} disabled={updating || !failureReason.trim()} className="inline-flex items-center justify-center gap-2 self-stretch rounded-2xl bg-red-700 px-5 py-3 text-sm font-black text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 md:self-end"><XCircle size={16} />Confirm Failure</button>
             </div>
           </div>
         )}
