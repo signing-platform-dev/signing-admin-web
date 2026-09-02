@@ -18,6 +18,7 @@ import {
   testErpCredential,
   type ErpIntegrationConsole,
   type ErpRemoteSigningInvitation,
+  type ErpRemoteSigningJobKind,
 } from "../api/erpIntegrationClient";
 import { getSystemSettings, updateSystemSettings } from "../api/apiClient";
 import type { SystemSettings, UpdateSystemSettingsRequest } from "../types/adminTypes";
@@ -55,6 +56,7 @@ export default function ErpIntegrationPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [remoteJobKind, setRemoteJobKind] = useState<ErpRemoteSigningJobKind>("DynamicForm");
   const [remoteExternalReference, setRemoteExternalReference] = useState("");
   const [remoteRecipientEmail, setRemoteRecipientEmail] = useState("");
   const [remoteExpiryMinutes, setRemoteExpiryMinutes] = useState(60);
@@ -153,6 +155,7 @@ export default function ErpIntegrationPage() {
     try {
       const created = await createErpRemoteSigningInvitation(
         integration.tenantSlug,
+        remoteJobKind,
         remoteExternalReference.trim(),
         apiKey.trim(),
         remoteRecipientEmail.trim(),
@@ -198,6 +201,10 @@ export default function ErpIntegrationPage() {
   if (!integration) {
     return <div className="rounded-3xl border border-rose-300 bg-white p-6 font-semibold text-slate-900 shadow-sm">{error || "ERP integration information is unavailable."}</div>;
   }
+
+  const remoteJobKindLabel = remoteJobKind === "PdfDocument" ? "PDF document" : "Dynamic form";
+  const formRemotePath = integration.connector.formRemoteInvitationsPath || `/api/erp/${integration.tenantSlug}/signing-jobs/{externalReference}/remote-invitations`;
+  const pdfRemotePath = integration.connector.pdfRemoteInvitationsPath || `/api/erp/${integration.tenantSlug}/pdf-signing-jobs/{externalReference}/remote-invitations`;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -330,7 +337,7 @@ export default function ErpIntegrationPage() {
             <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">Remote signing simulator</p>
             <h3 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">Send a signing request the way a bank ERP would</h3>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-              This calls the ERP-authenticated remote-invitation endpoint directly. Enter the external reference used when the ERP created the signing job, the intended customer email and an expiry. The invitation stays bound to that email and requires OTP verification.
+              This calls the ERP-authenticated remote-invitation endpoint directly. Choose the job type, enter the external reference used when the ERP created the signing job, the intended customer email and an expiry. The invitation stays bound to that email and requires OTP verification.
             </p>
           </div>
           <div className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -338,7 +345,19 @@ export default function ErpIntegrationPage() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Job type</span>
+            <select
+              value={remoteJobKind}
+              onChange={(event) => setRemoteJobKind(event.target.value as ErpRemoteSigningJobKind)}
+              disabled={remoteCreating}
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-emerald-200 focus:border-emerald-500 focus:ring-4 dark:border-white/15 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="DynamicForm">Dynamic form</option>
+              <option value="PdfDocument">PDF document</option>
+            </select>
+          </label>
           <label className="block">
             <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">ERP API key</span>
             <input
@@ -399,7 +418,7 @@ export default function ErpIntegrationPage() {
               <CheckCircle2 className="mt-0.5 shrink-0" size={21} />
               <div>
                 <p className="font-black">Remote signing invitation created</p>
-                <p className="mt-1 text-sm leading-6">Recipient {remoteInvitation.recipientHint} · expires {formatDate(remoteInvitation.expiresAtUtc)} · OTP required</p>
+                <p className="mt-1 text-sm leading-6">{remoteJobKindLabel} · recipient {remoteInvitation.recipientHint} · expires {formatDate(remoteInvitation.expiresAtUtc)} · OTP required</p>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -415,6 +434,7 @@ export default function ErpIntegrationPage() {
                 type="button"
                 onClick={() => {
                   setRemoteInvitation(null);
+                  setRemoteJobKind("DynamicForm");
                   setRemoteExternalReference("");
                   setRemoteRecipientEmail("");
                   setRemoteError(null);
@@ -467,7 +487,8 @@ export default function ErpIntegrationPage() {
             {[
               ["Dynamic form signing", `POST ${integration.connector.formJobsPath}`],
               ["PDF document signing", `POST ${integration.connector.pdfJobsPath}`],
-              ["Remote customer signing", `POST /api/erp/${integration.tenantSlug}/signing-jobs/{externalReference}/remote-invitations`],
+              ["Remote form signing", `POST ${formRemotePath}`],
+              ["Remote PDF signing", `POST ${pdfRemotePath}`],
               ["Credential check", `GET ${integration.connector.connectionTestPath}`],
               ["Status and result retrieval", "GET the job-specific status/submission endpoints returned by the integration contract"],
             ].map(([title, value]) => (
