@@ -4,6 +4,7 @@ import {
   Clipboard,
   KeyRound,
   Link2,
+  Mail,
   PlugZap,
   RefreshCcw,
   Server,
@@ -11,10 +12,12 @@ import {
   Webhook,
 } from "lucide-react";
 import {
+  createErpRemoteSigningInvitation,
   getConnectorApiBaseUrl,
   getErpIntegrationConsole,
   testErpCredential,
   type ErpIntegrationConsole,
+  type ErpRemoteSigningInvitation,
 } from "../api/erpIntegrationClient";
 import { getSystemSettings, updateSystemSettings } from "../api/apiClient";
 import type { SystemSettings, UpdateSystemSettingsRequest } from "../types/adminTypes";
@@ -52,6 +55,12 @@ export default function ErpIntegrationPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [remoteExternalReference, setRemoteExternalReference] = useState("");
+  const [remoteRecipientEmail, setRemoteRecipientEmail] = useState("");
+  const [remoteExpiryMinutes, setRemoteExpiryMinutes] = useState(60);
+  const [remoteCreating, setRemoteCreating] = useState(false);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [remoteInvitation, setRemoteInvitation] = useState<ErpRemoteSigningInvitation | null>(null);
 
   const apiBaseUrl = getConnectorApiBaseUrl();
 
@@ -135,6 +144,31 @@ export default function ErpIntegrationPage() {
     }
   }
 
+  async function createRemoteInvitation() {
+    if (!integration || !apiKey.trim() || !remoteExternalReference.trim() || !remoteRecipientEmail.trim()) return;
+
+    setRemoteCreating(true);
+    setRemoteError(null);
+    setRemoteInvitation(null);
+    try {
+      const created = await createErpRemoteSigningInvitation(
+        integration.tenantSlug,
+        remoteExternalReference.trim(),
+        apiKey.trim(),
+        remoteRecipientEmail.trim(),
+        remoteExpiryMinutes,
+      );
+      if (!created.signingUrl) {
+        throw new Error("The server created the invitation but did not return the one-time customer signing link.");
+      }
+      setRemoteInvitation(created);
+    } catch (err) {
+      setRemoteError(err instanceof Error ? err.message : "Could not create the ERP remote signing invitation.");
+    } finally {
+      setRemoteCreating(false);
+    }
+  }
+
   const connectorConfig = useMemo(() => {
     if (!integration) return "";
     return [
@@ -162,7 +196,7 @@ export default function ErpIntegrationPage() {
   }
 
   if (!integration) {
-    return <div className="rounded-3xl border border-rose-200 bg-rose-50 p-6 font-semibold text-rose-700">{error || "ERP integration information is unavailable."}</div>;
+    return <div className="rounded-3xl border border-rose-300 bg-white p-6 font-semibold text-slate-900 shadow-sm">{error || "ERP integration information is unavailable."}</div>;
   }
 
   return (
@@ -177,7 +211,7 @@ export default function ErpIntegrationPage() {
               Connect {integration.tenantName} to Signy
             </h2>
             <p className="mt-3 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">
-              Configure the REST connector used by your ERP or middleware to create signing jobs, track status and receive completion callbacks.
+              Configure the REST connector used by your ERP or middleware to create signing jobs, launch remote signing, track status and receive completion callbacks.
             </p>
           </div>
           <div className="flex flex-col items-start justify-center gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/5">
@@ -192,7 +226,7 @@ export default function ErpIntegrationPage() {
       </section>
 
       {(message || error) && (
-        <div className={`rounded-2xl border px-5 py-4 text-sm font-bold ${error ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+        <div className={`rounded-2xl border px-5 py-4 text-sm font-bold shadow-sm ${error ? "border-rose-300 bg-white text-slate-900 dark:border-rose-500/50 dark:bg-slate-950 dark:text-white" : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100"}`}>
           {error || message}
         </div>
       )}
@@ -290,6 +324,125 @@ export default function ErpIntegrationPage() {
         </article>
       </section>
 
+      <section className="rounded-[2rem] border border-emerald-200 bg-white p-6 shadow-sm dark:border-emerald-500/20 dark:bg-slate-900 md:p-7">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">Remote signing simulator</p>
+            <h3 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">Send a signing request the way a bank ERP would</h3>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+              This calls the ERP-authenticated remote-invitation endpoint directly. Enter the external reference used when the ERP created the signing job, the intended customer email and an expiry. The invitation stays bound to that email and requires OTP verification.
+            </p>
+          </div>
+          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <ShieldCheck size={14} /> ERP credential enforced
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">ERP API key</span>
+            <input
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder="erp_••••••••••••••••••••"
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 font-mono text-sm text-slate-950 outline-none ring-emerald-200 focus:border-emerald-500 focus:ring-4 dark:border-white/15 dark:bg-white/5 dark:text-white"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">External reference</span>
+            <input
+              value={remoteExternalReference}
+              onChange={(event) => setRemoteExternalReference(event.target.value)}
+              placeholder="ERP-REQ-000123"
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-emerald-200 focus:border-emerald-500 focus:ring-4 dark:border-white/15 dark:bg-white/5 dark:text-white"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Customer email</span>
+            <input
+              type="email"
+              value={remoteRecipientEmail}
+              onChange={(event) => setRemoteRecipientEmail(event.target.value)}
+              placeholder="customer@example.com"
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-emerald-200 focus:border-emerald-500 focus:ring-4 dark:border-white/15 dark:bg-white/5 dark:text-white"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">Link expires after</span>
+            <select
+              value={remoteExpiryMinutes}
+              onChange={(event) => setRemoteExpiryMinutes(Number(event.target.value))}
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 outline-none ring-emerald-200 focus:border-emerald-500 focus:ring-4 dark:border-white/15 dark:bg-slate-900 dark:text-white"
+            >
+              <option value={15}>15 minutes</option>
+              <option value={30}>30 minutes</option>
+              <option value={60}>1 hour</option>
+              <option value={240}>4 hours</option>
+              <option value={1440}>1 day</option>
+              <option value={10080}>7 days</option>
+            </select>
+          </label>
+        </div>
+
+        {remoteError && (
+          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-rose-300 bg-white p-4 text-slate-900 shadow-sm dark:border-rose-500/50 dark:bg-slate-950 dark:text-white" role="alert">
+            <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden="true" />
+            <div><p className="font-black">Remote signing could not be created</p><p className="mt-1 text-sm leading-6">{remoteError}</p></div>
+          </div>
+        )}
+
+        {remoteInvitation?.signingUrl && (
+          <div className="mt-5 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 shrink-0" size={21} />
+              <div>
+                <p className="font-black">Remote signing invitation created</p>
+                <p className="mt-1 text-sm leading-6">Recipient {remoteInvitation.recipientHint} · expires {formatDate(remoteInvitation.expiresAtUtc)} · OTP required</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => void copy("remote-link", remoteInvitation.signingUrl || "")}
+                className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950"
+              >
+                {copied === "remote-link" ? <CheckCircle2 size={16} /> : <Clipboard size={16} />}
+                {copied === "remote-link" ? "Customer Link Copied" : "Copy Customer Link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoteInvitation(null);
+                  setRemoteExternalReference("");
+                  setRemoteRecipientEmail("");
+                  setRemoteError(null);
+                }}
+                className="rounded-2xl border border-emerald-300 bg-white px-5 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-transparent dark:text-emerald-100"
+              >
+                Create another
+              </button>
+            </div>
+            <p className="mt-3 text-xs leading-5 opacity-80">The link is not opened here because it is a one-time customer invitation and should be delivered only to the intended signer.</p>
+          </div>
+        )}
+
+        {!remoteInvitation && (
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => void createRemoteInvitation()}
+              disabled={remoteCreating || !apiKey.trim() || !remoteExternalReference.trim() || !remoteRecipientEmail.trim()}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {remoteCreating ? <RefreshCcw className="animate-spin" size={16} /> : <Mail size={16} />}
+              {remoteCreating ? "Creating invitation…" : "Create Remote Signing Link"}
+            </button>
+          </div>
+        )}
+      </section>
+
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <article className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-900 md:p-7">
           <p className="text-xs font-black uppercase tracking-[0.14em] text-violet-600">Completion callback</p>
@@ -314,6 +467,7 @@ export default function ErpIntegrationPage() {
             {[
               ["Dynamic form signing", `POST ${integration.connector.formJobsPath}`],
               ["PDF document signing", `POST ${integration.connector.pdfJobsPath}`],
+              ["Remote customer signing", `POST /api/erp/${integration.tenantSlug}/signing-jobs/{externalReference}/remote-invitations`],
               ["Credential check", `GET ${integration.connector.connectionTestPath}`],
               ["Status and result retrieval", "GET the job-specific status/submission endpoints returned by the integration contract"],
             ].map(([title, value]) => (
