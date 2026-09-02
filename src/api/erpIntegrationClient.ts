@@ -28,6 +28,16 @@ export type ErpConnectionTestResult = {
   message: string;
 };
 
+export type ErpRemoteSigningInvitation = {
+  invitationId: string;
+  jobId: string;
+  externalReference: string;
+  expiresAtUtc: string;
+  requiresOtp: boolean;
+  signingUrl?: string | null;
+  recipientHint: string;
+};
+
 function readAdminToken() {
   const stored = window.localStorage.getItem("signing-admin-user");
   if (!stored) return null;
@@ -70,6 +80,30 @@ export async function testErpCredential(
       cache: "no-store",
     },
   );
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function createErpRemoteSigningInvitation(
+  tenantSlug: string,
+  externalReference: string,
+  apiKey: string,
+  recipientEmail: string,
+  expiresInMinutes: number,
+): Promise<ErpRemoteSigningInvitation> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/erp/${encodeURIComponent(tenantSlug)}/signing-jobs/${encodeURIComponent(externalReference)}/remote-invitations`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-ERP-API-Key": apiKey,
+      },
+      cache: "no-store",
+      body: JSON.stringify({ recipientEmail, expiresInMinutes }),
+    },
+  );
+
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }
