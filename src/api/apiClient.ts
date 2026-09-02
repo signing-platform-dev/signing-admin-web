@@ -95,8 +95,8 @@ export async function createFormVersion(formId: string, formDefinition: unknown)
 export async function archiveForm(formId: string) { return apiRequest<void>(`/api/forms/${formId}/archive`, { method: "PATCH" }); }
 export async function restoreForm(formId: string) { return apiRequest<void>(`/api/forms/${formId}/restore`, { method: "PATCH" }); }
 
-export async function getSubmissions() { return apiRequest(`/api/form-submissions`); }
-export async function getSubmissionById(submissionId: string) { return apiRequest(`/api/form-submissions/${submissionId}`); }
+export async function getSubmissions() { return apiRequest(`/api/submission-directory`); }
+export async function getSubmissionById(submissionId: string) { return apiRequest(`/api/submission-directory/${submissionId}`); }
 export async function getSubmissionPdfBlob(submissionId: string) {
   const response = await fetch(`${API_BASE_URL}/api/form-submissions/${submissionId}/pdf`, { headers: getAuthHeaders() });
   if (!response.ok) {
