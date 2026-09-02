@@ -18,6 +18,8 @@ export type ErpIntegrationConsole = {
     connectionTestPath: string;
     formJobsPath: string;
     pdfJobsPath: string;
+    formRemoteInvitationsPath?: string;
+    pdfRemoteInvitationsPath?: string;
   };
 };
 
@@ -27,6 +29,8 @@ export type ErpConnectionTestResult = {
   timestampUtc: string;
   message: string;
 };
+
+export type ErpRemoteSigningJobKind = "DynamicForm" | "PdfDocument";
 
 export type ErpRemoteSigningInvitation = {
   invitationId: string;
@@ -86,13 +90,15 @@ export async function testErpCredential(
 
 export async function createErpRemoteSigningInvitation(
   tenantSlug: string,
+  jobKind: ErpRemoteSigningJobKind,
   externalReference: string,
   apiKey: string,
   recipientEmail: string,
   expiresInMinutes: number,
 ): Promise<ErpRemoteSigningInvitation> {
+  const jobPath = jobKind === "PdfDocument" ? "pdf-signing-jobs" : "signing-jobs";
   const response = await fetch(
-    `${API_BASE_URL}/api/erp/${encodeURIComponent(tenantSlug)}/signing-jobs/${encodeURIComponent(externalReference)}/remote-invitations`,
+    `${API_BASE_URL}/api/erp/${encodeURIComponent(tenantSlug)}/${jobPath}/${encodeURIComponent(externalReference)}/remote-invitations`,
     {
       method: "POST",
       headers: {
