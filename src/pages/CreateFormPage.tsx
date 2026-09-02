@@ -44,6 +44,7 @@ export default function CreateFormPage() {
 
       <FormDesigner
         initialVersion={1}
+        allowJsonImport
         submitLabel="Create Form"
         onSubmit={handleCreateForm}
       />
