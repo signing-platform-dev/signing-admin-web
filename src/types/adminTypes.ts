@@ -41,6 +41,7 @@ export type SubmissionListItem = {
   submissionId: string;
   formId: string;
   formVersion: number;
+  signerName?: string | null;
   submittedAtUtc: string;
 };
 
@@ -50,6 +51,7 @@ export type SubmissionDetails = {
   formId: string;
   formVersion: number;
   answersJson: string;
+  signerName?: string | null;
   submittedAtUtc: string;
 };
 
