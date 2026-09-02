@@ -303,7 +303,17 @@ export default function SigningJobDetailsPage() {
         <DetailCard label="Submission ID" value={submissionId} icon={<Hash size={20} />} />
       </div>
 
-      {job.failureReason && <div className="mb-6 flex items-start gap-3 rounded-[1.75rem] border border-red-200 bg-red-50 p-6 text-red-800"><AlertTriangle size={22} /><div><h3 className="text-lg font-black text-red-900">Failure Reason</h3><p className="mt-2 leading-6">{job.failureReason}</p></div></div>}
+      {job.failureReason && (
+        <div className="mb-6 flex items-start gap-4 rounded-[1.75rem] border border-red-300 bg-white p-6 text-slate-800 shadow-sm ring-1 ring-red-100">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-700">
+            <AlertTriangle size={22} />
+          </div>
+          <div>
+            <h3 className="text-lg font-black text-slate-950">Failure Reason</h3>
+            <p className="mt-2 break-words leading-6 text-slate-800">{job.failureReason}</p>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-[1.75rem] border border-white/70 bg-white/85 p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-100/70 backdrop-blur-xl">
         <h3 className="mb-5 text-lg font-black text-slate-950">Timeline</h3>
