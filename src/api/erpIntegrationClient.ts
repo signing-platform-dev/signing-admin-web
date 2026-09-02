@@ -18,6 +18,8 @@ export type ErpIntegrationConsole = {
     connectionTestPath: string;
     formJobsPath: string;
     pdfJobsPath: string;
+    formRemoteInvitationsPath?: string;
+    pdfRemoteInvitationsPath?: string;
   };
 };
 
@@ -26,6 +28,18 @@ export type ErpConnectionTestResult = {
   tenantSlug: string;
   timestampUtc: string;
   message: string;
+};
+
+export type ErpRemoteSigningJobKind = "DynamicForm" | "PdfDocument";
+
+export type ErpRemoteSigningInvitation = {
+  invitationId: string;
+  jobId: string;
+  externalReference: string;
+  expiresAtUtc: string;
+  requiresOtp: boolean;
+  signingUrl?: string | null;
+  recipientHint: string;
 };
 
 function readAdminToken() {
@@ -70,6 +84,32 @@ export async function testErpCredential(
       cache: "no-store",
     },
   );
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function createErpRemoteSigningInvitation(
+  tenantSlug: string,
+  jobKind: ErpRemoteSigningJobKind,
+  externalReference: string,
+  apiKey: string,
+  recipientEmail: string,
+  expiresInMinutes: number,
+): Promise<ErpRemoteSigningInvitation> {
+  const jobPath = jobKind === "PdfDocument" ? "pdf-signing-jobs" : "signing-jobs";
+  const response = await fetch(
+    `${API_BASE_URL}/api/erp/${encodeURIComponent(tenantSlug)}/${jobPath}/${encodeURIComponent(externalReference)}/remote-invitations`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-ERP-API-Key": apiKey,
+      },
+      cache: "no-store",
+      body: JSON.stringify({ recipientEmail, expiresInMinutes }),
+    },
+  );
+
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }
