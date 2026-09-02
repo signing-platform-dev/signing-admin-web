@@ -107,7 +107,7 @@ export default function SubmissionsPage() {
 
     const result = submissions.filter((submission) => {
       const searchableText = normalizeSearchText(
-        `${submission.submissionId} ${submission.formId} ${submission.formVersion}`
+        `${submission.signerName ?? ""} ${submission.submissionId} ${submission.formId} ${submission.formVersion}`
       );
 
       const matchesSearch = searchableText.includes(search);
@@ -166,6 +166,7 @@ export default function SubmissionsPage() {
 
   function handleExportCsv() {
     const rows = filteredSubmissions.map((submission) => ({
+      SignerName: submission.signerName ?? "",
       SubmissionId: submission.submissionId,
       FormId: submission.formId,
       FormVersion: submission.formVersion,
@@ -218,7 +219,7 @@ export default function SubmissionsPage() {
       <PageHeader
         eyebrow="Captured records"
         title="Documents & Records"
-        description="Review submitted forms from signing devices and export captured submission records."
+        description="Review submitted forms by signer, form, and submission time, then export captured records."
         action={
           <button
             type="button"
@@ -275,7 +276,7 @@ export default function SubmissionsPage() {
                 className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:shadow-none"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search by submission ID or form ID..."
+                placeholder="Search by signer, submission ID or form ID..."
               />
             </div>
           </div>
@@ -402,11 +403,14 @@ export default function SubmissionsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px]">
+              <table className="w-full min-w-[1040px]">
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
                       Submission
+                    </th>
+                    <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
+                      Signer
                     </th>
                     <th className="p-4 text-left text-xs font-black uppercase tracking-wide text-slate-500">
                       Form
@@ -437,8 +441,14 @@ export default function SubmissionsPage() {
                           Submission
                         </Link>
 
-                        <p className="mt-1 max-w-[320px] truncate text-xs text-slate-500">
+                        <p className="mt-1 max-w-[280px] truncate text-xs text-slate-500">
                           {submission.submissionId}
+                        </p>
+                      </td>
+
+                      <td className="p-4">
+                        <p className="font-black text-slate-950">
+                          {submission.signerName?.trim() || "Unnamed / legacy record"}
                         </p>
                       </td>
 
