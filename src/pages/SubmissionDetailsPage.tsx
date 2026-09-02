@@ -9,6 +9,7 @@ import {
   Eye,
   FileText,
   Hash,
+  UserRound,
 } from "lucide-react";
 import {
   getFormByIdAndVersion,
@@ -234,11 +235,11 @@ export default function SubmissionDetailsPage() {
             </p>
 
             <h1 className="text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
-              Submission Details
+              {submission.signerName?.trim() || "Submission Details"}
             </h1>
 
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500 md:text-base">
-              Review captured answers, form metadata, submission timing, and
+              Review captured answers, signer identity, form metadata, submission timing, and
               generated PDF output.
             </p>
           </div>
@@ -267,7 +268,12 @@ export default function SubmissionDetailsPage() {
         </div>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <InfoTile
+          label="Signer"
+          value={submission.signerName?.trim() || "Not linked to a named signing job"}
+          icon={<UserRound size={20} />}
+        />
         <InfoTile
           label="Submission ID"
           value={submission.submissionId}
