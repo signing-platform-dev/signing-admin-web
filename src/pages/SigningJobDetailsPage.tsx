@@ -23,6 +23,7 @@ import {
   updateSigningJobStatus,
 } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
+import RemoteSigningAction from "../components/RemoteSigningAction";
 import type { SigningJobDetails } from "../types/adminTypes";
 import {
   formatDateTime,
@@ -246,6 +247,7 @@ export default function SigningJobDetailsPage() {
           <button type="button" onClick={loadJob} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={16} />Refresh</button>
           {canMarkInProgress && <button type="button" onClick={() => changeStatus("InProgress")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"><Clock3 size={16} />Mark In Progress</button>}
           {canCancel && <button type="button" onClick={() => changeStatus("Cancelled")} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"><XCircle size={16} />Cancel Request</button>}
+          <RemoteSigningAction key={job.jobId} jobId={job.jobId} isTerminal={isTerminal} />
           {canMarkFailed && <button type="button" onClick={() => { setShowFailureForm((current) => !current); setFailureReason(""); }} disabled={updating} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-300 bg-white px-4 py-3 text-sm font-bold text-red-700 shadow-sm transition hover:bg-red-50 disabled:opacity-50"><XCircle size={16} />{showFailureForm ? "Close Failure Action" : "Mark Failed"}</button>}
           {canViewPdf && <>
             <button type="button" onClick={openSignedPdf} disabled={pdfBusy} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-50"><Eye size={16} />View Signed PDF</button>
