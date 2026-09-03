@@ -31,7 +31,7 @@ export default function App() {
         <Route index element={<RequirePermission permission="dashboard.view"><DashboardPage /></RequirePermission>} />
 
         <Route path="forms" element={<RequirePermission permission="forms.view"><FormsPage /></RequirePermission>} />
-        <Route path="forms/approved-pdfs" element={<RequirePermission permission="forms.view"><ApprovedPdfsPage /></RequirePermission>} />
+        <Route path="approved-pdfs" element={<RequirePermission permission="forms.view"><ApprovedPdfsPage /></RequirePermission>} />
         <Route path="forms/create" element={<RequirePermission permission="forms.manage"><CreateFormPage /></RequirePermission>} />
         <Route path="forms/:formId" element={<RequirePermission permission="forms.view"><FormDetailsPage /></RequirePermission>} />
         <Route path="forms/:formId/new-version" element={<RequirePermission permission="forms.manage"><CreateFormVersionPage /></RequirePermission>} />
