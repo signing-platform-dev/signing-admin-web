@@ -6,6 +6,7 @@ import AdminLayout from "./layouts/AdminLayout";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import FormsPage from "./pages/FormsPage";
+import ApprovedPdfsPage from "./pages/ApprovedPdfsPage";
 import CreateFormPage from "./pages/CreateFormPage";
 import FormDetailsPage from "./pages/FormDetailsPage";
 import CreateFormVersionPage from "./pages/CreateFormVersionPage";
@@ -30,6 +31,7 @@ export default function App() {
         <Route index element={<RequirePermission permission="dashboard.view"><DashboardPage /></RequirePermission>} />
 
         <Route path="forms" element={<RequirePermission permission="forms.view"><FormsPage /></RequirePermission>} />
+        <Route path="approved-pdfs" element={<RequirePermission permission="forms.view"><ApprovedPdfsPage /></RequirePermission>} />
         <Route path="forms/create" element={<RequirePermission permission="forms.manage"><CreateFormPage /></RequirePermission>} />
         <Route path="forms/:formId" element={<RequirePermission permission="forms.view"><FormDetailsPage /></RequirePermission>} />
         <Route path="forms/:formId/new-version" element={<RequirePermission permission="forms.manage"><CreateFormVersionPage /></RequirePermission>} />

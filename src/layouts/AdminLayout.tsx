@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import {
   ClipboardList,
+  FileCheck2,
   FileText,
   History,
   LayoutDashboard,
@@ -52,6 +53,7 @@ const THEME_STORAGE_KEY = "signing-admin-theme-v2";
 const navItems: NavItem[] = [
   { label: "Overview", to: "/", icon: <LayoutDashboard size={18} />, permission: "dashboard.view" },
   { label: "Forms & Templates", to: "/forms", icon: <FileText size={18} />, permission: "forms.view" },
+  { label: "Approved PDFs", to: "/approved-pdfs", icon: <FileCheck2 size={18} />, permission: "forms.view" },
   { label: "Documents & Records", to: "/submissions", icon: <ClipboardList size={18} />, permission: "submissions.view" },
   { label: "Signing Requests", to: "/signing-jobs", icon: <Workflow size={18} />, permission: "signingJobs.view" },
   { label: "Signing Desks", to: "/signing-agents", icon: <ServerCog size={18} />, permission: "signingAgents.view" },
@@ -63,6 +65,7 @@ const navItems: NavItem[] = [
 
 function getPageTitle(pathname: string) {
   if (pathname === "/") return "Overview";
+  if (pathname.startsWith("/approved-pdfs")) return "Approved PDFs";
   if (pathname.startsWith("/forms")) return "Forms & Templates";
   if (pathname.startsWith("/submissions")) return "Documents & Records";
   if (pathname.startsWith("/signing-jobs")) return "Signing Requests";
