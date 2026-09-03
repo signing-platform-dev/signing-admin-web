@@ -95,6 +95,30 @@ export async function createFormVersion(formId: string, formDefinition: unknown)
 export async function archiveForm(formId: string) { return apiRequest<void>(`/api/forms/${formId}/archive`, { method: "PATCH" }); }
 export async function restoreForm(formId: string) { return apiRequest<void>(`/api/forms/${formId}/restore`, { method: "PATCH" }); }
 
+export async function getApprovedPdfs(includeArchived = false) {
+  return apiRequest(`/api/approved-pdfs?includeArchived=${includeArchived}`);
+}
+export async function uploadApprovedPdf(title: string, pdf: File) {
+  const data = new FormData();
+  data.append("Title", title);
+  data.append("Pdf", pdf, pdf.name);
+  return apiRequest(`/api/approved-pdfs`, { method: "POST", body: data });
+}
+export async function archiveApprovedPdf(templateId: string) {
+  return apiRequest<void>(`/api/approved-pdfs/${templateId}/archive`, { method: "PATCH" });
+}
+export async function restoreApprovedPdf(templateId: string) {
+  return apiRequest<void>(`/api/approved-pdfs/${templateId}/restore`, { method: "PATCH" });
+}
+export async function getApprovedPdfBlob(templateId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/approved-pdfs/${templateId}/content`, { headers: getAuthHeaders() });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new ApiRequestError(response.status, errorText || `Approved PDF request failed: ${response.status}`);
+  }
+  return response.blob();
+}
+
 export async function getSubmissions() { return apiRequest(`/api/submission-directory`); }
 export async function getSubmissionById(submissionId: string) { return apiRequest(`/api/submission-directory/${submissionId}`); }
 export async function getSubmissionPdfBlob(submissionId: string) {
