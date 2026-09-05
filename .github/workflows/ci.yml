@@ -40,6 +40,15 @@ jobs:
             exit 1
           fi
 
+      - name: Guard Stage 5 correlation contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'const CORRELATION_HEADER = "X-Correlation-ID"' src/api/apiClient.ts
+          grep -F '[CORRELATION_HEADER]: createCorrelationId()' src/api/apiClient.ts
+          grep -F 'readonly correlationId: string' src/api/apiClient.ts
+          grep -F 'Support code: ${correlationId}' src/api/apiClient.ts
+
       - name: Lint
         run: npm run lint
 
