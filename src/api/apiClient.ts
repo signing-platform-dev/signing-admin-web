@@ -1,16 +1,44 @@
 import type { AdminSigningJobStatusRequest } from "../utils/signingJobTransitions";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const CORRELATION_HEADER = "X-Correlation-ID";
+const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+
+function createCorrelationId(): string {
+  return globalThis.crypto.randomUUID().replaceAll("-", "");
+}
+
+function ensureCorrelationHeader(headers: Record<string, string>): Record<string, string> {
+  const existing = headers[CORRELATION_HEADER];
+  if (existing && CORRELATION_PATTERN.test(existing)) {
+    return headers;
+  }
+
+  return {
+    ...headers,
+    [CORRELATION_HEADER]: createCorrelationId(),
+  };
+}
+
+function getResponseCorrelationId(response: Response, fallback: string): string {
+  const returned = response.headers.get(CORRELATION_HEADER);
+  return returned && CORRELATION_PATTERN.test(returned)
+    ? returned
+    : fallback;
+}
 
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly responseBody: string;
+  readonly correlationId: string;
 
-  constructor(status: number, responseBody: string) {
-    super(responseBody || `Request failed: ${status}`);
+  constructor(status: number, responseBody: string, correlationId: string) {
+    const detail = responseBody || `Request failed: ${status}`;
+    super(`${detail} Support code: ${correlationId}`);
     this.name = "ApiRequestError";
     this.status = status;
     this.responseBody = responseBody;
+    this.correlationId = correlationId;
   }
 }
 
@@ -55,15 +83,20 @@ async function apiRequest<T = unknown>(
   options: RequestInit = {}
 ): Promise<T> {
   const existingHeaders = options.headers as Record<string, string> | undefined;
+  const requestHeaders = ensureCorrelationHeader(
+    getAuthHeaders(existingHeaders ?? {})
+  );
+  const requestCorrelationId = requestHeaders[CORRELATION_HEADER];
 
   const response = await fetch(`${API_BASE_URL}${url}`, {
     ...options,
-    headers: getAuthHeaders(existingHeaders ?? {}),
+    headers: requestHeaders,
   });
+  const correlationId = getResponseCorrelationId(response, requestCorrelationId);
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new ApiRequestError(response.status, errorText);
+    throw new ApiRequestError(response.status, errorText, correlationId);
   }
 
   if (response.status === 204) {
@@ -74,14 +107,18 @@ async function apiRequest<T = unknown>(
 }
 
 export async function loginToBackend(username: string, password: string, tenantSlug: string) {
+  const requestHeaders = ensureCorrelationHeader({ "Content-Type": "application/json" });
+  const requestCorrelationId = requestHeaders[CORRELATION_HEADER];
   const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: requestHeaders,
     body: JSON.stringify({ username, password, tenantSlug }),
   });
+  const correlationId = getResponseCorrelationId(response, requestCorrelationId);
+
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(errorText || "Login failed.");
+    throw new ApiRequestError(response.status, errorText || "Login failed.", correlationId);
   }
   return response.json();
 }
@@ -111,10 +148,20 @@ export async function restoreApprovedPdf(templateId: string) {
   return apiRequest<void>(`/api/approved-pdfs/${templateId}/restore`, { method: "PATCH" });
 }
 export async function getApprovedPdfBlob(templateId: string) {
-  const response = await fetch(`${API_BASE_URL}/api/approved-pdfs/${templateId}/content`, { headers: getAuthHeaders() });
+  const requestHeaders = ensureCorrelationHeader(getAuthHeaders());
+  const requestCorrelationId = requestHeaders[CORRELATION_HEADER];
+  const response = await fetch(`${API_BASE_URL}/api/approved-pdfs/${templateId}/content`, {
+    headers: requestHeaders,
+  });
+  const correlationId = getResponseCorrelationId(response, requestCorrelationId);
+
   if (!response.ok) {
     const errorText = await response.text();
-    throw new ApiRequestError(response.status, errorText || `Approved PDF request failed: ${response.status}`);
+    throw new ApiRequestError(
+      response.status,
+      errorText || `Approved PDF request failed: ${response.status}`,
+      correlationId
+    );
   }
   return response.blob();
 }
@@ -122,10 +169,20 @@ export async function getApprovedPdfBlob(templateId: string) {
 export async function getSubmissions() { return apiRequest(`/api/submission-directory`); }
 export async function getSubmissionById(submissionId: string) { return apiRequest(`/api/submission-directory/${submissionId}`); }
 export async function getSubmissionPdfBlob(submissionId: string) {
-  const response = await fetch(`${API_BASE_URL}/api/form-submissions/${submissionId}/pdf`, { headers: getAuthHeaders() });
+  const requestHeaders = ensureCorrelationHeader(getAuthHeaders());
+  const requestCorrelationId = requestHeaders[CORRELATION_HEADER];
+  const response = await fetch(`${API_BASE_URL}/api/form-submissions/${submissionId}/pdf`, {
+    headers: requestHeaders,
+  });
+  const correlationId = getResponseCorrelationId(response, requestCorrelationId);
+
   if (!response.ok) {
     const errorText = await response.text();
-    throw new ApiRequestError(response.status, errorText || `PDF request failed: ${response.status}`);
+    throw new ApiRequestError(
+      response.status,
+      errorText || `PDF request failed: ${response.status}`,
+      correlationId
+    );
   }
   return response.blob();
 }
